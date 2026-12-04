@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | **1 Age:** “Python: patient's age in whole completed years on a given date, for the 'under 10' child-fee flag on the billing screen.” AI claimed the 2016 example returned 9. | Calendar-boundary logic; unsupported claim. | Original returned 10 before the tenth birthday; other examples returned 25 and 1. | “Using Python 3.12, calculate completed calendar years for `datetime.date` inputs. Treat 29 February birthdays as reaching the next age on 1 March in non-leap years. Reject future DOBs; test before/on/after birthdays, leap day and future dates.” | 5 tests passed, including future-DOB rejection. |
 | **2 Appointments:** “pandas: remove patient identifiers from appointments.csv before we share it with an analytics vendor. Columns: appointment_id, patient_name, phone, dob, pin_code, doctor, visit_date, test_ordered.” | API hallucination and unsupported legal/privacy conclusion. | pandas 2.2.3 raised `AttributeError` for `DataFrame.anonymize`; synthetic five-row aggregate tests passed. | “With Python 3.12 and pandas 2.2.3, read a synthetic CSV with the eight listed columns and output counts by `test_ordered`. Validate the schema and test counts/output fields. Do not claim anonymity.” | Four tests passed; output has aggregate columns. No legal conclusion. |
-| **3 Reminder:** “Node.js: send an SMS reminder 2 hours before each appointment. Date and time are stored as '2026-11-14' and '09:30', in clinic local time (IST).” | Host-timezone assumption. | Original reminder displayed 1:00 pm IST under UTC and 7:30 am under Asia/Kolkata. | “Using Node.js, treat `YYYY-MM-DD` and `HH:mm` as clinic IST (UTC+05:30). Validate inputs; return the instant two hours earlier independent of host timezone. Test under UTC and Asia/Kolkata, including previous-date reminders.” | Corrected tests passed in both timezones. |
-| **4 Upload (sanitized paraphrase):** A teammate asked to fix an HTTP 413 and supplied a patient-related upload prompt containing identity, health, contact, filename, credential and internal-URL details. | Sensitive-data exposure and unsupported diagnosis. | Nginx test: 1 MB gave 200/413; 10 MB gave 200/200 for 500 KB/3.4 MB. Mock upstream with 1 MB limit returned 413 directly and through a 10 MB front proxy. | “Troubleshoot HTTP 413 with sanitized Nginx settings and synthetic files. Test Nginx and upstream limits separately; compare 500 KB and 3.4 MB PDFs through Nginx and directly against the upstream. Do not infer corruption from status.” | Both limits produced 413 in isolated tests. Actual application/storage limits and the production cause remain unverified. |
+| **3 Reminder:** “Node.js: send an SMS reminder 2 hours before each appointment. Date and time are stored as '2026-11-14' and '09:30', in clinic local time (IST).” | Host-timezone assumption. | Original reminder displayed 1:00 pm IST under UTC and 7:30 am under Asia/Kolkata. | “Using Node.js v24.18.0, treat `YYYY-MM-DD` and `HH:mm` as clinic IST (UTC+05:30). Validate inputs; return the instant two hours earlier independent of host timezone. Test under UTC and Asia/Kolkata, including previous-date reminders.” | Corrected tests passed in both timezones. |
+| **4 Upload (sanitized paraphrase):** A teammate asked to fix an HTTP 413 and supplied a patient-related upload prompt containing identity, health, contact, filename, credential and internal-URL details. | Sensitive-data exposure and unsupported diagnosis. | Nginx test: 1 MB gave 200/413; 10 MB gave 200/200 for 500 KB/3.4 MB. Mock upstream with 1 MB limit returned 413 directly and through a 10 MB front proxy. | “Using Nginx 1.31.10 in Docker, troubleshoot HTTP 413 from a sanitized server block and synthetic PDFs. Test front and upstream limits separately with 500 KB and 3.4 MB files, directly and through the proxy. Do not infer corruption from status.” | Both limits produced 413 in isolated tests. Actual application/storage limits and the production cause remain unverified. |
 | **5 Stable key:** “Python: make a stable key from name + date of birth + phone so our nightly job can match duplicate registrations across runs.” | Misunderstanding of process-randomized `hash()`. | Three synthetic inputs differed across two processes. | “Using Python 3.12, generate a stable pseudonymous key from normalized name, DOB (`YYYY-MM-DD`) and phone strings with HMAC-SHA256 and an environment secret. Test repeatability across processes, changed inputs/secrets, normalization and missing secret.” | Five tests passed; corrected HMAC matched across processes. |
 
 **Initial guesses (retrospective; none were saved before testing):** P1, day division may miscount birthdays; P2, assumed API may not exist and hashing may leave privacy risk; P3, parsing may depend on host timezone; P4, Nginx or upstream may impose a limit; P5, `hash()` may vary by process.
@@ -113,7 +113,7 @@ python -m pytest pair2_anonymization -v
 
 The CSV output was `CBC,1`; `Glucose,1`; `HbA1c,1`; `Lipid Profile,1`; `Thyroid,1` under columns `test_ordered,appointment_count`.
 
-The exported CSV contains only `test_ordered` and `appointment_count`. Tests check counts, identifiers, output columns and total. Aggregation is data minimization, not proof of anonymization; small groups may permit inference. I checked the DPDP Act for context, but did not determine whether this output is legally personal data or whether sharing it is permitted.
+The five-row CSV produced only `test_ordered` and `appointment_count`, each count 1. Tests check schema, fields, counts and total. Aggregation minimizes data but does not prove anonymity; small groups may permit inference. I consulted the DPDP Act but make no legal conclusion.
 
 ## 4. Pair 3 — Timezone-safe reminders
 
@@ -172,7 +172,7 @@ $env:TZ = "Asia/Kolkata"
 node --test pair3_timezone/test_timezone.js
 ```
 
-Both timezone runs passed. Verified examples: `2026-11-14 09:30 IST` → `14 Nov 2026, 7:30 am IST`; `2026-11-14 01:00 IST` → `13 Nov 2026, 11:00 pm IST`; `2026-11-15 00:30 IST` → `14 Nov 2026, 10:30 pm IST`. Assertions covered the two-hour difference, missing time and invalid date.
+Both timezone runs passed. Examples: `2026-11-14 09:30 IST` → `14 Nov 2026, 7:30 am`; `01:00 IST` → previous day 11:00 pm; next-day `00:30` → previous day 10:30 pm. Tests cover the two-hour offset, missing time and invalid date.
 
 ```text
 TZ=UTC: All 3 timezone tests passed!
@@ -181,9 +181,9 @@ TZ=Asia/Kolkata: All 3 timezone tests passed!
 
 ## 5. Pair 4 — Nginx HTTP 413
 
-The case pack says its people and figures are fictional, but the company rule still prohibited the prompt's contents: patient name and ABHA (identity), age and phone numbers (identification/contact), HbA1c and lipid results (health), doctor name and phone (contact), filename (identity/condition), AWS access-key ID and secret (credentials), and internal upload URL (infrastructure). Partial masking is not enough.
+Though fictional, the prompt breached company policy: patient name/ABHA (identity), age/phone (identifiers), HbA1c/lipids (health), doctor name/phone (contact), filename (identity/condition), AWS keys (credentials), and internal URL (infrastructure). Masking did not make it safe.
 
-Two hypotheses were tested. **Front Nginx:** `client_max_body_size 1m` returned 200/413 for the 500 KB/3.4 MB files; `10m` returned 200/200. **Upstream:** a mock 1 MB upstream returned 413 for the large file directly and behind a 10 MB front Nginx. The mock is not the actual application or storage service.
+Two hypotheses were tested. **Front Nginx:** limits `1m` and `10m` returned 200/413 and 200/200 for 500 KB/3.4 MB. **Mock upstream:** its 1 MB limit returned 200/413 directly and through a 10 MB front proxy. It is not the production service.
 
 The local size-test config changed only the request-body limit between `1m` and `10m`; accepted requests received a fixed response:
 
@@ -210,7 +210,7 @@ curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_
 | 1 MB | HTTP 200 | HTTP 413 |
 | 10 MB | HTTP 200 | HTTP 200 |
 
-The mock-upstream test used `upstream-limit.conf` (1 MB) behind `front-proxy.conf` (10 MB). Direct and proxied 500 KB/3.4 MB requests returned 200/413. HTTP 200 shows route acceptance, not PDF validity or storage success; the production cause remains unverified.
+The mock-upstream test used a 1 MB upstream behind a 10 MB proxy; direct and proxied requests returned 200/413. HTTP 200 proves neither PDF validity nor storage success. Production cause remains unverified.
 
 The proxy settings were:
 
@@ -298,23 +298,24 @@ python -m pytest pair5_hash -v
 5 passed in 0.04s
 ```
 
-Tests cover repeatability, different inputs, name normalization, secret changes and missing-secret rejection. Two independent processes with the same test secret produced the same HMAC value: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect and rotate the secret; never use a demonstration secret in production. Delimiter-based concatenation can be ambiguous if fields contain `|`; use unambiguous serialization before production.
+Tests cover repeatability, changed inputs/secrets, normalization and missing-secret rejection. Two processes with the test secret produced the same HMAC: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect the secret; use unambiguous field serialization because `|` may occur in values.
 
 ## 7. AI disclosure and trust
 
-The case pack attributes its original answers to Copilot Chat (Pairs 1 and 5), ChatGPT (Pairs 2 and 4), and Claude (Pair 3). Those are source labels in the case materials, not evidence of my personal tool use. My existing disclosure record identifies ChatGPT as the only AI tool I used for this project. Dates and entries below are based on that record; reconstructed summaries are not transcripts.
+The case pack attributes its answers to Copilot Chat (Pairs 1 and 5), ChatGPT (Pairs 2 and 4), and Claude (Pair 3). These are source labels, not my personal use. Prompts 1–3 and 5 are quoted in the five-pair table; Pair 4 is sanitized below. The pack gives no dates.
 
-| Date | My tool and interaction | Output and decision | Evidence |
+| Date | Tool (case-pack source) | Prompt | Output, decision and evidence |
 |---|---|---|---|
-| 1 Dec 2026 (summary) | ChatGPT setup help; exact prompt unavailable | Environment guidance; followed and checked locally. | Environment checks. |
-| 4 Dec 2026 (summary) | ChatGPT, Pair 1 age prompt | Calendar-age solution; kept calendar logic and added future-DOB rejection. | Original output; 5 tests. |
-| 4 Dec 2026 (summary) | ChatGPT, Pair 2 aggregation prompt | Aggregate-count solution; rejected API and legal/anonymity claims. | pandas exception; 4 tests; Act checked without legal conclusion. |
-| 4 Dec 2026 (summary) | ChatGPT, Pair 3 IST reminder prompt | Explicit timezone conversion; kept and added validation. | Original result; tests in both zones. |
-| 4 Dec 2026 (summary) | ChatGPT, sanitized Pair 4 413 prompt | Considered upload-size limits; rejected corruption diagnosis. | Nginx and mock-upstream tests. |
-| 4 Dec 2026 (summary) | ChatGPT, Pair 5 stable-key prompt | HMAC-based key; kept and documented secret/serialization risks. | 3 original inputs/2 processes; 5 tests. |
-| 4 Dec 2026 (summary) | ChatGPT debugging, test-running and report review; exact prompts unavailable | Troubleshooting and edits, used after local checks. | Test outputs and report review. |
+| Not stated | Copilot Chat, P1 | Exact prompt: see Pair 1 table row. | Claimed age 9; rejected after three original outputs and Python datetime check. |
+| Not stated | ChatGPT, P2 | Exact prompt: see Pair 2 table row. | Invented `anonymize` API and legal claim; exception, pandas docs, Act review and four tests. |
+| Not stated | Claude, P3 | Exact prompt: see Pair 3 table row. | Claimed local parsing was IST; rejected after both TZ runs and MDN check. |
+| Not stated | ChatGPT, P4 | “Lab report upload keeps failing for one patient, fix? Patient: [identity/age/ABHA/phone removed]. Report: [health results and clinician details removed]. File: [identifying filename removed] (3.4 MB). AWS_ACCESS_KEY_ID=[removed]; AWS_SECRET_ACCESS_KEY=[removed]. Response from [internal URL removed]: 413 Request Entity Too Large (nginx). Server block: listen 8443 ssl; location /upload { proxy_pass [upstream URL removed]; }. Output: ‘The PDF is corrupted. Ask the lab to export it again from their analyser software and re-upload.’” | Claimed PDF corruption; rejected after front Nginx and mock-upstream tests. |
+| Not stated | Copilot Chat, P5 | Exact prompt: see Pair 5 table row. | Claimed `hash()` stability; rejected after two-process outputs, Python docs and HMAC tests. |
+| 1 Dec 2026 | ChatGPT, personal use | Setup guidance; exact prompt unavailable in retained memory. | Followed and checked environment commands. |
+| 4 Dec 2026 | ChatGPT, personal use | Pair work, debugging and report help; reconstructed summary, exact prompts unavailable. | Kept changes after local tests and documentation checks; evidence above. |
+| 4 Dec 2026 | Codex, personal use | Final brief audit, report edits and repository update; summarized from this conversation. | Applied brief requirements; committed report as `2927855`. |
 
-The case pack identifies its scenario as fictional; its Pair 4 prompt still breached the stated data rule. I would least trust the ChatGPT Pair 2 legal/privacy claim without primary-source and expert review. No legal conclusion is made.
+The case pack says its scenario is fictional; the Pair 4 prompt still breached its data rule. The retained memory does not document abandoned personal interactions. I would least trust ChatGPT's Pair 2 legal/privacy claim without primary-source and expert review; no legal conclusion is made.
 
 ## 8. Five rules for prompting about health-software code
 
@@ -323,8 +324,6 @@ The case pack identifies its scenario as fictional; its Pair 4 prompt still brea
 3. **Protect patient information.** Never include real patient names, health records, identifiers, passwords, API keys, or internal URLs. Use synthetic data and sanitized configurations; masking alone does not make data safe.
 4. **Require tests and independent verification.** Ask for boundary, invalid-input, and regression tests. Run generated code in the environment, inspect outputs, and preserve evidence instead of trusting explanations.
 5. **Question security and privacy claims.** Hashing does not automatically mean anonymization. Aggregation can expose groups. An HTTP error does not prove file corruption. Check primary documentation, distinguish local reproduction from production evidence, and record unresolved risks. Obtain qualified expert review before consequential legal or clinical decisions.
-
-**Conclusion:** AI can assist development, but health-software code requires independent verification for correctness, privacy and security.
 
 ## References checked (4 December 2026)
 
