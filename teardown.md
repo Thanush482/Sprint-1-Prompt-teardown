@@ -4,19 +4,19 @@
 **Prepared:** 4 December 2026  
 **Environment:** Python 3.12.10, pandas 2.2.3, Node.js v24.18.0, Windows PowerShell, Docker Desktop
 
-> **Evidence note:** Guesses are retrospective; local test inputs are synthetic. Reconstructed AI-log entries are summaries, not transcripts.
+> **Evidence note:** Guesses are retrospective; test data synthetic; AI logs reconstructed.
 
 ## 1. Five-pair teardown
 
 | Pair / original prompt | Problem type | Evidence | Rewritten prompt | Verified result |
 |---|---|---|---|---|
-| **1 Age:** “Python: patient's age in whole completed years on a given date, for the 'under 10' child-fee flag on the billing screen.” AI claimed the 2016 example returned 9. | Calendar-boundary logic; unsupported claim. | Original returned 10 before the tenth birthday; other examples returned 25 and 1. | “Using Python 3.12, calculate completed calendar years for `datetime.date` inputs. Treat 29 February birthdays as reaching the next age on 1 March in non-leap years. Reject future DOBs; test before/on/after birthdays, leap day and future dates.” | 5 tests passed, including future-DOB rejection. |
-| **2 Appointments:** “pandas: remove patient identifiers from appointments.csv before we share it with an analytics vendor. Columns: appointment_id, patient_name, phone, dob, pin_code, doctor, visit_date, test_ordered.” | API hallucination and unsupported legal/privacy conclusion. | pandas 2.2.3 raised `AttributeError` for `DataFrame.anonymize`; synthetic five-row aggregate tests passed. | “With Python 3.12 and pandas 2.2.3, read a synthetic CSV with the eight listed columns and output counts by `test_ordered`. Validate the schema and test counts/output fields. Do not claim anonymity.” | Four tests passed; output has aggregate columns. No legal conclusion. |
-| **3 Reminder:** “Node.js: send an SMS reminder 2 hours before each appointment. Date and time are stored as '2026-11-14' and '09:30', in clinic local time (IST).” | Host-timezone assumption. | Original reminder displayed 1:00 pm IST under UTC and 7:30 am under Asia/Kolkata. | “Using Node.js v24.18.0, treat `YYYY-MM-DD` and `HH:mm` as clinic IST (UTC+05:30). Validate inputs; return the instant two hours earlier independent of host timezone. Test under UTC and Asia/Kolkata, including previous-date reminders.” | Corrected tests passed in both timezones. |
-| **4 Upload (sanitized paraphrase):** A teammate asked to fix an HTTP 413 and supplied a patient-related upload prompt containing identity, health, contact, filename, credential and internal-URL details. | Sensitive-data exposure and unsupported diagnosis. | Nginx test: 1 MB gave 200/413; 10 MB gave 200/200 for 500 KB/3.4 MB. Mock upstream with 1 MB limit returned 413 directly and through a 10 MB front proxy. | “Using Nginx 1.31.10 in Docker, troubleshoot HTTP 413 from a sanitized server block and synthetic PDFs. Test front and upstream limits separately with 500 KB and 3.4 MB files, directly and through the proxy. Do not infer corruption from status.” | Both limits produced 413 in isolated tests. Actual application/storage limits and the production cause remain unverified. |
-| **5 Stable key:** “Python: make a stable key from name + date of birth + phone so our nightly job can match duplicate registrations across runs.” | Misunderstanding of process-randomized `hash()`. | Three synthetic inputs differed across two processes. | “Using Python 3.12, generate a stable pseudonymous key from normalized name, DOB (`YYYY-MM-DD`) and phone strings with HMAC-SHA256 and an environment secret. Test repeatability across processes, changed inputs/secrets, normalization and missing secret.” | Five tests passed; corrected HMAC matched across processes. |
+| **1 Age:** “Python: patient's age in whole completed years on a given date, for the under-10 child-fee flag.” AI claimed the 2016 example returned 9. | Calendar-boundary error; unsupported result. | Original output was 10 one day before the tenth birthday; the other two examples returned 25 and 1. | “With Python 3.12, accept two `datetime.date` values: DOB and billing date. Return completed calendar years; treat 29 February birthdays as turning on 1 March in non-leap years; reject future DOB. Test before/on/after birthday, leap day, and future DOB.” | 5 tests passed; future DOB rejected. |
+| **2 Appointments:** “Using pandas, remove identifiers from appointments.csv before sharing it with an analytics vendor. Columns: appointment_id, patient_name, phone, dob, pin_code, doctor, visit_date, test_ordered.” | Nonexistent API; unsupported privacy/legal claim. | `DataFrame.anonymize` raised `AttributeError` on one, five, and zero synthetic rows; corrected output exports aggregate columns only. | “With Python 3.12 and pandas 2.2.3, read the eight-column synthetic CSV and return counts by `test_ordered`. Validate required columns; test one, five, and zero rows, result schema, counts, and total. Do not call it anonymized or make a legal conclusion.” | 4 tests passed; 3 original-call cases failed as expected; corrected outputs recorded below. |
+| **3 Reminder:** “Node.js: send an SMS two hours before each appointment; date and time are `2026-11-14` and `09:30`, clinic local time (IST).” | Host-timezone assumption. | Original reminder displayed 1:00 pm IST under UTC and 7:30 am under Asia/Kolkata. | “With Node.js v24.18.0, accept `YYYY-MM-DD` and `HH:mm` as clinic IST (UTC+05:30); validate both; return the instant two hours earlier independent of server timezone. Test UTC and Asia/Kolkata, invalid input, and previous-date boundaries.” | 3 corrected tests passed under both timezone settings. |
+| **4 Upload (sanitized case-pack paraphrase):** A teammate asked to fix HTTP 413 and included patient identity, health, contact, filename, credential, and internal-URL details. | Sensitive-data exposure; unsupported diagnosis. | A local 1 MB Nginx limit rejected 3.4 MB; an isolated mock upstream with a 1 MB limit also rejected it directly and through a 10 MB front proxy. | “With Nginx 1.31.10 in Docker, diagnose 413 from a sanitized config using synthetic 500 KB and 3.4 MB PDFs. Test front and upstream limits separately, directly and through proxy. Include config, curl commands, and status codes. Do not infer corruption or production cause.” | Local tests support both limit hypotheses in their respective setups; production cause remains unknown. |
+| **5 Stable key:** “Python: make a stable key from name, DOB, and phone to match duplicate registrations across nightly runs.” | Misuse of process-randomized `hash()`. | Three synthetic tuples produced different values across two independent processes. | “With Python 3.12, make a pseudonymous HMAC-SHA256 key from normalized name, DOB string (`YYYY-MM-DD`), and phone string, using an environment secret. Test repeatability across processes, changed input/secret, normalization, and missing secret; never log the secret.” | 5 tests passed; HMAC matched across processes; identified as pseudonymous, not anonymous. |
 
-**Initial guesses (retrospective; none were saved before testing):** P1, day division may miscount birthdays; P2, assumed API may not exist and hashing may leave privacy risk; P3, parsing may depend on host timezone; P4, Nginx or upstream may impose a limit; P5, `hash()` may vary by process.
+**First-read hypotheses (retrospective; none were saved before original tests):** (1) day division miscounts birthdays; (2) pandas API may be invented and aggregation may leave linkage risk; (3) no-offset date-time parsing follows host timezone; (4) front or upstream body limit causes 413; (5) process hash randomization breaks stable IDs.
 
 ## 2. Pair 1 — Calendar age
 
@@ -28,7 +28,7 @@ DOB=2000-12-15, Date=2026-12-02, AI result=25
 DOB=2020-02-29, Date=2021-02-28, AI result=1
 ```
 
-The first result is one year too high because the tenth birthday had not occurred.
+The first result is one year too high because the tenth birthday had not occurred. Python documents date subtraction as a `timedelta` day count, not completed age; comparing year/month/day is needed for birthday boundaries. The 29-February policy is a business rule from the brief, not a Python default.
 
 **Corrected code (Python 3.12):**
 
@@ -103,17 +103,21 @@ if __name__ == "__main__":
 **Run and result:**
 
 ```powershell
+python pair2_anonymization/run_original_cases.py
 python pair2_anonymization/corrected.py
 python -m pytest pair2_anonymization -v
 ```
 
 ```text
-4 passed in 1.13s
+one row: AttributeError: 'DataFrame' object has no attribute 'anonymize'; corrected output: CBC 1
+five rows: same AttributeError; corrected counts: CBC 1, Glucose 1, HbA1c 1, Lipid Profile 1, Thyroid 1
+zero rows: same AttributeError; corrected output: empty aggregate with columns test_ordered, appointment_count
+4 corrected tests passed
 ```
 
 The CSV output was `CBC,1`; `Glucose,1`; `HbA1c,1`; `Lipid Profile,1`; `Thyroid,1` under columns `test_ordered,appointment_count`.
 
-The five-row CSV produced only `test_ordered` and `appointment_count`, each count 1. Tests check schema, fields, counts and total. Aggregation minimizes data but does not prove anonymity; small groups may permit inference. I consulted the DPDP Act but make no legal conclusion.
+The pandas 2.2.3 DataFrame API reference lists supported methods and has no `anonymize`; its `groupby` and size/count operations support aggregation, not anonymization. Evidence in `evidence/pair2/original-three-cases.txt` shows the original call on one-row, five-row, and empty inputs, plus corrected outputs. The Act defines personal data around an identifiable individual; I could not settle whether a proposed vendor export complies. Aggregation can still expose small groups, so no anonymity or legal conclusion is claimed.
 
 ## 4. Pair 3 — Timezone-safe reminders
 
@@ -183,7 +187,7 @@ TZ=Asia/Kolkata: All 3 timezone tests passed!
 
 Though fictional, the prompt breached company policy: patient name/ABHA (identity), age/phone (identifiers), HbA1c/lipids (health), doctor name/phone (contact), filename (identity/condition), AWS keys (credentials), and internal URL (infrastructure). Masking did not make it safe.
 
-Two hypotheses were tested. **Front Nginx:** limits `1m` and `10m` returned 200/413 and 200/200 for 500 KB/3.4 MB. **Mock upstream:** its 1 MB limit returned 200/413 directly and through a 10 MB front proxy. It is not the production service.
+The hypotheses were a front-proxy request limit and a separate upstream limit. The following controlled tests distinguish them; neither is the production service.
 
 The local size-test config changed only the request-body limit between `1m` and `10m`; accepted requests received a fixed response:
 
@@ -210,7 +214,9 @@ curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_
 | 1 MB | HTTP 200 | HTTP 413 |
 | 10 MB | HTTP 200 | HTTP 200 |
 
-The mock-upstream test used a 1 MB upstream behind a 10 MB proxy; direct and proxied requests returned 200/413. HTTP 200 proves neither PDF validity nor storage success. Production cause remains unverified.
+In the mock stack, the 1 MB upstream rejected the large request directly and through the 10 MB proxy. HTTP 200 proves neither PDF validity nor storage; the production cause remains unverified.
+
+Nginx documents `client_max_body_size` with a 1 MB default and says exceeding it returns 413. The local tests therefore support the size-limit hypothesis, but cannot identify which setting caused the real incident.
 
 The proxy settings were:
 
@@ -250,7 +256,7 @@ HTTP 413
 
 ## 6. Pair 5 — Stable pseudonymous key
 
-The original function returned `hash(f"{name}|{dob}|{phone}")`. This command was run in two independent processes with three synthetic tuples:
+The original function returned `hash(f"{name}|{dob}|{phone}")`. The same command was run in two processes with three synthetic tuples:
 
 ```powershell
 python -c "from pair5_hash.flawed import patient_key; cases=[('Test Patient A','2000-01-01','0000000000'),('Test Patient B','1985-06-15','0000000001'),('Test Patient C','1992-10-20','0000000002')]; [print(c, patient_key(*c)) for c in cases]"
@@ -264,7 +270,7 @@ The processes produced different values:
 | Test Patient B, 1985-06-15, 0000000001 | -1768391114327211173 | 3031704806996970874 |
 | Test Patient C, 1992-10-20, 0000000002 | 7674464992300016295 | -5511283834300632918 |
 
-The variation disproves cross-run stability.
+The variation disproves cross-run stability. Python docs define `hash()` for hash-table use and say `str`/`bytes` hash values are salted per process; the data-model docs describe `object.__hash__` and the equality/hash contract. These docs do not promise a persistent identifier, so `hash()` is unsuitable for this nightly key.
 
 **Corrected code (Python 3.12):**
 
@@ -298,37 +304,37 @@ python -m pytest pair5_hash -v
 5 passed in 0.04s
 ```
 
-Tests cover repeatability, changed inputs/secrets, normalization and missing-secret rejection. Two processes with the test secret produced the same HMAC: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect the secret; use unambiguous field serialization because `|` may occur in values.
+Five tests cover repeatability, changed inputs/secrets, normalization, and missing-secret rejection. Two processes with the test secret produced the same HMAC (`8b8e…fd063`). HMAC is pseudonymous, not anonymous; protect the secret and use unambiguous field serialization.
 
 ## 7. AI disclosure and trust
 
-The case pack attributes its answers to Copilot Chat (Pairs 1 and 5), ChatGPT (Pairs 2 and 4), and Claude (Pair 3). These are source labels, not my personal use. Prompts 1–3 and 5 are quoted in the five-pair table; Pair 4 is sanitized below. The pack gives no dates.
+The case pack labels Copilot Chat (Pairs 1, 5), ChatGPT (Pairs 2, 4), and Claude (Pair 3); these are not my tool-use claims. Exact prompts appear above; Pair 4 is sanitized. Personal entries are reconstructed because earlier prompts were not retained.
 
-| Date | Tool (case-pack source) | Prompt | Output, decision and evidence |
-|---|---|---|---|
-| Not stated | Copilot Chat, P1 | Exact prompt: see Pair 1 table row. | Claimed age 9; rejected after three original outputs and Python datetime check. |
-| Not stated | ChatGPT, P2 | Exact prompt: see Pair 2 table row. | Invented `anonymize` API and legal claim; exception, pandas docs, Act review and four tests. |
-| Not stated | Claude, P3 | Exact prompt: see Pair 3 table row. | Claimed local parsing was IST; rejected after both TZ runs and MDN check. |
-| Not stated | ChatGPT, P4 | “Lab report upload keeps failing for one patient, fix? Patient: [identity/age/ABHA/phone removed]. Report: [health results and clinician details removed]. File: [identifying filename removed] (3.4 MB). AWS_ACCESS_KEY_ID=[removed]; AWS_SECRET_ACCESS_KEY=[removed]. Response from [internal URL removed]: 413 Request Entity Too Large (nginx). Server block: listen 8443 ssl; location /upload { proxy_pass [upstream URL removed]; }. Output: ‘The PDF is corrupted. Ask the lab to export it again from their analyser software and re-upload.’” | Claimed PDF corruption; rejected after front Nginx and mock-upstream tests. |
-| Not stated | Copilot Chat, P5 | Exact prompt: see Pair 5 table row. | Claimed `hash()` stability; rejected after two-process outputs, Python docs and HMAC tests. |
-| 1 Dec 2026 | ChatGPT, personal use | Setup guidance; exact prompt unavailable in retained memory. | Followed and checked environment commands. |
-| 4 Dec 2026 | ChatGPT, personal use | Pair work, debugging and report help; reconstructed summary, exact prompts unavailable. | Kept changes after local tests and documentation checks; evidence above. |
-| 4 Dec 2026 | Codex, personal use | Final brief audit, report edits and repository update; summarized from this conversation. | Applied brief requirements; committed report as `2927855`. |
+| Date | Tool and prompt | Decision and evidence |
+|---|---|---|
+| Not stated | Copilot Chat, P1; see original prompt above. | Rejected claimed age after three outputs and Python docs. |
+| Not stated | ChatGPT, P2; see original prompt above. | Rejected `anonymize`; tested three inputs, pandas docs, Act, and corrected code. |
+| Not stated | Claude, P3; see original prompt above. | Rejected local-time claim after two TZ runs and MDN check. |
+| Not stated | ChatGPT, P4; sanitized paraphrase: synthetic lab upload returned 413; removed identity, health/contact details, filename, AWS keys, and URLs. | Rejected corruption claim after front/upstream tests; production cause unknown. |
+| Not stated | Copilot Chat, P5; see original prompt above. | Rejected `hash()` claim after two-process outputs/docs; verified HMAC. |
+| 1 Dec 2026 | ChatGPT, setup help; exact prompt not retained. | Followed setup guidance and checked environment; summary only. |
+| 4 Dec 2026 | ChatGPT, pair/debug/report help; prompts not retained. | Kept edits after local tests/docs; reconstructed summary. |
+| 4 Dec 2026 | Codex, brief audit and report/repository edits; summarized from this conversation. | Revised against feedback and local evidence; not a case-pack source. |
 
-The case pack says its scenario is fictional; the Pair 4 prompt still breached its data rule. The retained memory does not document abandoned personal interactions. I would least trust ChatGPT's Pair 2 legal/privacy claim without primary-source and expert review; no legal conclusion is made.
+The fictional Pair 4 prompt still breached its data rule. No CVE, CVSS, or patched-version claim appears in the five pairs; Pair 2 is an API error, not evidence of a vulnerability. I make no CVE association or legal conclusion.
 
 ## 8. Five rules for prompting about health-software code
 
-1. **Specify the environment.** State the language, framework, and library versions. Assuming a pandas method exists can cause runtime errors.
-2. **Define inputs and business rules.** Specify schemas, formats, outputs, timezones, date conventions, and edge cases. Pairs 1 and 3 showed why calendar rules and explicit IST handling matter.
-3. **Protect patient information.** Never include real patient names, health records, identifiers, passwords, API keys, or internal URLs. Use synthetic data and sanitized configurations; masking alone does not make data safe.
-4. **Require tests and independent verification.** Ask for boundary, invalid-input, and regression tests. Run generated code in the environment, inspect outputs, and preserve evidence instead of trusting explanations.
-5. **Question security and privacy claims.** Hashing does not automatically mean anonymization. Aggregation can expose groups. An HTTP error does not prove file corruption. Check primary documentation, distinguish local reproduction from production evidence, and record unresolved risks. Obtain qualified expert review before consequential legal or clinical decisions.
+1. **Specify the environment.** Name language, framework, and library versions. Pair 2 assumed a pandas method the installed API does not provide; versioned documentation would have exposed that.
+2. **Define inputs and business rules.** State schemas, formats, outputs, timezone, calendar boundaries, and edge cases. Pairs 1 and 3 failed because “age” and “clinic local time” lacked executable rules.
+3. **Protect patient data and credentials.** Pair 4 combined identity, ABHA/phone, health results, a revealing filename, AWS keys, and an internal URL. Remove these details before asking for help; masking is not enough.
+4. **Require reproducible tests.** Ask for boundary, invalid-input, and regression cases. Run original and corrected code, preserve commands and outputs, and compare environments before accepting confident claims.
+5. **Challenge privacy and infrastructure conclusions.** Pair 2 aggregation did not prove anonymity; Pair 5 hashing was unstable; Pair 4’s 413 did not prove corruption. Check primary sources, distinguish local tests from production facts, and record limits.
 
 ## References checked (4 December 2026)
 
 - [Python 3.12 datetime](https://docs.python.org/3.12/library/datetime.html), [hash](https://docs.python.org/3.12/library/functions.html#hash), and [data model](https://docs.python.org/3.12/reference/datamodel.html#object.__hash__)
 - [pandas 2.2.3 DataFrame API](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/frame.html)
 - [MDN JavaScript Date](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date)
-- [MeitY DPDP Act, 2023](https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023.pdf); no legal conclusion drawn
+- [MeitY DPDP Act, 2023](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf); no legal conclusion drawn
 - [Nginx request-body limit](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size)
