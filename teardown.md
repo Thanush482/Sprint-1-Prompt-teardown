@@ -80,7 +80,16 @@ The original AI code called `df.anonymize(...)`. Running `python pair2_anonymiza
 AttributeError: 'DataFrame' object has no attribute 'anonymize'
 ```
 
-The error occurred before writing a report. The synthetic five-row CSV contained all eight required columns.
+The error occurred before writing a report. Here are the five made-up CSV rows used; all people and fields are synthetic:
+
+```csv
+appointment_id,patient_name,phone,dob,pin_code,doctor,visit_date,test_ordered
+A001,Aarav Mehta,9000000001,1990-04-12,560001,Dr Rao,2026-11-20,HbA1c
+A002,Diya Shah,9000000002,1985-08-23,400001,Dr Patel,2026-11-21,Lipid Profile
+A003,Kabir Nair,9000000003,2001-01-15,682001,Dr Kumar,2026-11-22,CBC
+A004,Anaya Das,9000000004,1978-06-30,110001,Dr Singh,2026-11-23,Glucose
+A005,Ishaan Roy,9000000005,1995-12-05,700001,Dr Rao,2026-11-24,Thyroid
+```
 
 **Corrected code (Python 3.12, pandas 2.2.3):**
 
