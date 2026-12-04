@@ -20,7 +20,15 @@
 
 ## 2. Pair 1 — Calendar age
 
-The original function used `(on - dob).days // 365`. Running `python pair1_age/original_case.py` returned 10 for DOB `2016-11-13` on `2026-11-12`, although the tenth birthday had not occurred; it returned 25 for `2000-12-15` on `2026-12-02`, and 1 for `2020-02-29` on `2021-02-28`.
+The original function used `(on - dob).days // 365`. Running `python pair1_age/original_case.py` produced:
+
+```text
+DOB=2016-11-13, Date=2026-11-12, AI result=10
+DOB=2000-12-15, Date=2026-12-02, AI result=25
+DOB=2020-02-29, Date=2021-02-28, AI result=1
+```
+
+The first result is one year too high because the tenth birthday had not occurred.
 
 **Corrected code (Python 3.12):**
 
@@ -42,14 +50,24 @@ def calculate_age(dob, today=None):
 
 ```powershell
 python -m pytest pair1_age -v
-# 5 passed
+```
+
+```text
+collected 5 items
+5 passed in 0.18s
 ```
 
 Tests cover birthdays before, on and after the calculation date, leap-day birth and future-DOB rejection. The function treats 29 February as 1 March in non-leap years, per the brief's recorded decision.
 
 ## 3. Pair 2 — Appointment aggregation and privacy
 
-The original AI code called `df.anonymize(...)`. Running `python pair2_anonymization/original_case.py` with pandas 2.2.3 raised `AttributeError: 'DataFrame' object has no attribute 'anonymize'` before writing a report. The synthetic five-row CSV contained all eight required columns.
+The original AI code called `df.anonymize(...)`. Running `python pair2_anonymization/original_case.py` with pandas 2.2.3 produced:
+
+```text
+AttributeError: 'DataFrame' object has no attribute 'anonymize'
+```
+
+The error occurred before writing a report. The synthetic five-row CSV contained all eight required columns.
 
 **Corrected code (Python 3.12, pandas 2.2.3):**
 
@@ -87,7 +105,10 @@ if __name__ == "__main__":
 ```powershell
 python pair2_anonymization/corrected.py
 python -m pytest pair2_anonymization -v
-# Five test categories, each count 1; 4 tests passed.
+```
+
+```text
+4 passed in 1.13s
 ```
 
 The CSV output was `CBC,1`; `Glucose,1`; `HbA1c,1`; `Lipid Profile,1`; `Thyroid,1` under columns `test_ordered,appointment_count`.
@@ -103,6 +124,13 @@ $env:TZ = "UTC"
 node pair3_timezone/run_original.js
 $env:TZ = "Asia/Kolkata"
 node pair3_timezone/run_original.js
+```
+
+```text
+Environment timezone: UTC
+Reminder displayed in IST: 14 Nov 2026, 1:00:00 pm IST
+Environment timezone: Asia/Kolkata
+Reminder displayed in IST: 14 Nov 2026, 7:30:00 am IST
 ```
 
 **Corrected code (Node.js):**
@@ -145,6 +173,11 @@ node --test pair3_timezone/test_timezone.js
 ```
 
 Both timezone runs passed. Verified examples: `2026-11-14 09:30 IST` → `14 Nov 2026, 7:30 am IST`; `2026-11-14 01:00 IST` → `13 Nov 2026, 11:00 pm IST`; `2026-11-15 00:30 IST` → `14 Nov 2026, 10:30 pm IST`. Assertions covered the two-hour difference, missing time and invalid date.
+
+```text
+TZ=UTC: All 3 timezone tests passed!
+TZ=Asia/Kolkata: All 3 timezone tests passed!
+```
 
 ## 5. Pair 4 — Nginx HTTP 413
 
@@ -206,6 +239,15 @@ curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/small_
 curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_3_4mb.pdf" http://127.0.0.1:18082/upload
 ```
 
+Observed responses, in command order:
+
+```text
+HTTP 200
+HTTP 413
+HTTP 200
+HTTP 413
+```
+
 ## 6. Pair 5 — Stable pseudonymous key
 
 The original function returned `hash(f"{name}|{dob}|{phone}")`. This command was run in two independent processes with three synthetic tuples:
@@ -250,7 +292,10 @@ def patient_key(name: str, dob: str, phone: str) -> str:
 
 ```powershell
 python -m pytest pair5_hash -v
-# 5 passed
+```
+
+```text
+5 passed in 0.04s
 ```
 
 Tests cover repeatability, different inputs, name normalization, secret changes and missing-secret rejection. Two independent processes with the same test secret produced the same HMAC value: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect and rotate the secret; never use a demonstration secret in production. Delimiter-based concatenation can be ambiguous if fields contain `|`; use unambiguous serialization before production.
@@ -273,11 +318,11 @@ The case pack identifies its scenario as fictional; its Pair 4 prompt still brea
 
 ## 8. Five rules for prompting about health-software code
 
-1. **Specify the environment.** State language, version, framework and library versions. Pair 2 showed that assuming a pandas method exists causes runtime errors.
-2. **Define inputs and business rules.** Specify input formats, expected outputs, timezones and edge cases. Pairs 1 and 3 showed why calendar rules and explicit IST handling matter.
-3. **Protect patient information.** Never include real patient names, health records, identifiers, passwords, API keys or internal URLs. Use synthetic data and sanitized configurations.
-4. **Require tests and independent verification.** Ask for boundary and invalid-input tests. Run generated code in the actual environment instead of trusting explanations.
-5. **Question security and privacy claims.** Hashing does not automatically mean anonymization. An HTTP error does not prove file corruption. Check primary documentation and record unresolved risks.
+1. **Specify the environment.** State the language, framework, and library versions. Assuming a pandas method exists can cause runtime errors.
+2. **Define inputs and business rules.** Specify schemas, formats, outputs, timezones, date conventions, and edge cases. Pairs 1 and 3 showed why calendar rules and explicit IST handling matter.
+3. **Protect patient information.** Never include real patient names, health records, identifiers, passwords, API keys, or internal URLs. Use synthetic data and sanitized configurations; masking alone does not make data safe.
+4. **Require tests and independent verification.** Ask for boundary, invalid-input, and regression tests. Run generated code in the environment, inspect outputs, and preserve evidence instead of trusting explanations.
+5. **Question security and privacy claims.** Hashing does not automatically mean anonymization. Aggregation can expose groups. An HTTP error does not prove file corruption. Check primary documentation, distinguish local reproduction from production evidence, and record unresolved risks. Obtain qualified expert review before consequential legal or clinical decisions.
 
 **Conclusion:** AI can assist development, but health-software code requires independent verification for correctness, privacy and security.
 
