@@ -3,6 +3,7 @@
 **Track:** Nirmaan Foundation — Software Development
 **Prepared:** 4 December 2026
 **Environment:** Python 3.12.10, pandas 2.2.3, Node.js v24.18.0, Windows PowerShell, Docker Desktop
+**Word count:** 1,758 (fenced code and link destinations excluded; tables and references included)
 
 > **Evidence note:** Guesses are retrospective; test data synthetic; AI logs reconstructed.
 
@@ -137,7 +138,7 @@ zero rows: same AttributeError; corrected output: empty aggregate with columns t
 4 corrected tests passed
 ```
 
-The pandas 2.2.3 API has no `anonymize`; `groupby`/`size` aggregate but do not de-identify. DPDP Act §2(t) defines personal data through identifiability; it does not decide this vendor export's legality. Small groups may expose people; no anonymity claim is made.
+pandas 2.2.3 documents no `anonymize`; `groupby`/`size` aggregate, not de-identify. DPDP Act §2(t) makes identifiability relevant but does not settle this export's legality; small groups may expose people. No anonymity claim.
 
 ## 4. Pair 3 — Timezone-safe reminders
 
@@ -236,7 +237,7 @@ curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_
 
 The mock 1 MB upstream rejected the large request directly and through the 10 MB proxy. HTTP 200 proves neither PDF validity nor storage; production cause is unknown.
 
-Nginx documents a 1 MB default and 413 above `client_max_body_size`. Local tests support a size-limit cause only in this setup. Separate CVE-2026-118899 is a TLS 1.3 request-body infinite-loop DoS; NGINX fixes it in 1.31.9+, and NVD lists the CNA score CVSS-B 8.7 HIGH (NVD: N/A). Our plain-HTTP 1.31.10 test has no TLS; its 413 is expected limit behavior, not that CVE.
+Nginx documents a 1 MB default and 413 above `client_max_body_size`. Local tests support this limit cause only. Separate CVE-2026-118899 is a TLS 1.3 request-body infinite-loop DoS; fixed in NGINX 1.31.9+. NVD lists CNA CVSS-B 8.7 HIGH (NVD score N/A). Our 1.31.10 test was plain HTTP without TLS; its 413 did not reproduce the CVE.
 
 The proxy settings were:
 
@@ -328,13 +329,21 @@ Five tests cover repeatability, changed inputs/secrets, normalization, and missi
 
 ## 7. AI disclosure and trust
 
-Case-pack labels, not my own use: P1/P5 Copilot Chat, P2/P4 ChatGPT, P3 Claude. Dates were unavailable; I reviewed the artifacts on 4 December 2026. Decisions: P1 kept calendar logic/rejected output; P2 replaced the API and rejected privacy claims; P3 kept IST conversion; P4 sanitized details/rejected corruption claim; P5 replaced `hash()` with HMAC.
+Case-pack AI labels are source attribution, not my personal tool use. Dates were not supplied; I reviewed the materials on 4 December 2026. The original prompts appear in the first table; Pair 4 is sanitized.
 
-My tools: ChatGPT setup help on 1 December (prompt not retained); ChatGPT pair/debug/report help on 4 December (summaries, not transcripts); Codex editing/review on 4 December. The separate disclosure file gives the known interaction details.
+| Date | Case-pack tool and prompt/output | Decision and evidence |
+|---|---|---|
+| Not supplied | Copilot Chat, P1; prompt above, claimed age was 9. | Rejected after three original outputs and docs; 5 corrected tests passed. |
+| Not supplied | ChatGPT, P2; prompt above, claimed API and anonymity/legal result. | Replaced API; rejected claims after `AttributeError`, pandas/Act checks; 4 tests passed. |
+| Not supplied | Claude, P3; prompt above, claimed server timezone would not matter. | Rejected after UTC/IST outputs, MDN check; 3 tests passed in each zone. |
+| Not supplied | ChatGPT, P4; sanitized prompt above, diagnosed PDF corruption. | Rejected after local size-limit tests and four responses; production cause unknown. |
+| Not supplied | Copilot Chat, P5; prompt above, claimed stable `hash()`. | Replaced with HMAC after two-process mismatch; 5 tests passed. |
+
+My tools: ChatGPT setup help (1 Dec; prompt not retained) and project/debug/report help (4 Dec; summaries reconstructed); Codex code/report review (4 Dec). Implementations in sections 2–6 passed local tests; the separate file records details.
 
 Nirmaan Playground P1 run: I sent the rewritten prompt printed above. GPT-4o Mini was busy; Claude Haiku 4.5 and Llama 3.1 8B stopped responding, including a retry. No model answer resulted; local tests verify the corrected implementation instead.
 
-Pair 4 is fictional but breached policy. AWS key IDs and secret keys are credentials; none are reproduced here. Revoke/rotate any real exposed key and use a secret store. Pair 2 is an API error, not a CVE. I least trust ChatGPT’s legal claim without primary legislation and qualified review.
+Pair 4 is fictional but breached policy. AWS key IDs and secret keys are credentials; none are reproduced. Revoke real exposed keys and use a secret store. Pair 2 is an API error, not a CVE. Least trust: ChatGPT legal claims without primary sources and qualified review.
 
 ## 8. Five rules for prompting about health-software code
 

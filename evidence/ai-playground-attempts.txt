@@ -1,0 +1,10 @@
+Nirmaan AI Playground attempt record — 4 December 2026
+
+Prompt: the P1 rewritten prompt in teardown.md, including its request for code and concise expected test results. The prompt contains only the synthetic specification; no patient data or credentials.
+
+Model attempts:
+- GPT-4o Mini: returned “This model is busy right now.”
+- Claude Haiku 4.5: stopped responding; retry also stopped responding.
+- Llama 3.1 8B (Free): stopped responding.
+
+No Playground answer was produced, used, or represented as verified. The corrected P1–P5 code and test results in the report are the Codex-assisted local implementations and local test evidence.
