@@ -257,16 +257,19 @@ Tests cover repeatability, different inputs, name normalization, secret changes 
 
 ## 7. AI disclosure and trust
 
-| Date | Tool and prompt (Pair 4 safely summarized) | Output summary | Kept / changed / rejected | Evidence |
-|---|---|---|---|---|
-| Not recorded | Copilot Chat, P1 (prompt above) | Incorrect age estimate. | Replaced day division; rejected estimate. | Original output; 5 tests. |
-| Not recorded | ChatGPT, P2 (prompt above) | Claimed nonexistent API and legal anonymity. | Aggregate counts; rejected both claims. | pandas exception; 4 tests; Act reviewed. |
-| Not recorded | Claude, P3 (prompt above) | Assumed local timezone meant IST. | Explicit IST conversion and validation. | Original output; tests in both zones. |
-| Not recorded | ChatGPT, P4 (sanitized summary above) | Claimed PDF corruption. | Removed sensitive categories; rejected diagnosis. | Nginx and mock-upstream tests; production cause unknown. |
-| Not recorded | Copilot Chat, P5 (prompt above) | Claimed built-in `hash()` was stable. | Replaced with HMAC and an environment secret. | 3 inputs/2 processes; 5 tests. |
-| 1 and 4 Dec 2026 (summary) | ChatGPT: setup, debugging and report review; exact prompts unavailable | Suggested commands and edits. | Applied after local checks; summary, not transcript. | Environment and project evidence. |
+The case pack attributes its original answers to Copilot Chat (Pairs 1 and 5), ChatGPT (Pairs 2 and 4), and Claude (Pair 3). Those are source labels in the case materials, not evidence of my personal tool use. My existing disclosure record identifies ChatGPT as the only AI tool I used for this project. Dates and entries below are based on that record; reconstructed summaries are not transcripts.
 
-The case pack marks the scenario as fictional; its prompt still breached the stated data rule. I would least trust the ChatGPT Pair 2 legal/privacy claim without primary-source and expert review. No legal conclusion is made.
+| Date | My tool and interaction | Output and decision | Evidence |
+|---|---|---|---|
+| 1 Dec 2026 (summary) | ChatGPT setup help; exact prompt unavailable | Environment guidance; followed and checked locally. | Environment checks. |
+| 4 Dec 2026 (summary) | ChatGPT, Pair 1 age prompt | Calendar-age solution; kept calendar logic and added future-DOB rejection. | Original output; 5 tests. |
+| 4 Dec 2026 (summary) | ChatGPT, Pair 2 aggregation prompt | Aggregate-count solution; rejected API and legal/anonymity claims. | pandas exception; 4 tests; Act checked without legal conclusion. |
+| 4 Dec 2026 (summary) | ChatGPT, Pair 3 IST reminder prompt | Explicit timezone conversion; kept and added validation. | Original result; tests in both zones. |
+| 4 Dec 2026 (summary) | ChatGPT, sanitized Pair 4 413 prompt | Considered upload-size limits; rejected corruption diagnosis. | Nginx and mock-upstream tests. |
+| 4 Dec 2026 (summary) | ChatGPT, Pair 5 stable-key prompt | HMAC-based key; kept and documented secret/serialization risks. | 3 original inputs/2 processes; 5 tests. |
+| 4 Dec 2026 (summary) | ChatGPT debugging, test-running and report review; exact prompts unavailable | Troubleshooting and edits, used after local checks. | Test outputs and report review. |
+
+The case pack identifies its scenario as fictional; its Pair 4 prompt still breached the stated data rule. I would least trust the ChatGPT Pair 2 legal/privacy claim without primary-source and expert review. No legal conclusion is made.
 
 ## 8. Five rules for prompting about health-software code
 
