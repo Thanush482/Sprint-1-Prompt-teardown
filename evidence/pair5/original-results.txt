@@ -1,0 +1,16 @@
+Pair 5 original-code check
+Recorded: 4 December 2026
+Command run twice in separate Python processes:
+python -c "from pair5_hash.flawed import patient_key; cases=[('Test Patient A','2000-01-01','0000000000'),('Test Patient B','1985-06-15','0000000001'),('Test Patient C','1992-10-20','0000000002')]; [print(c, patient_key(*c)) for c in cases]"
+
+All inputs are synthetic. Process 1 output:
+('Test Patient A', '2000-01-01', '0000000000') 3242122162529220046
+('Test Patient B', '1985-06-15', '0000000001') -1768391114327211173
+('Test Patient C', '1992-10-20', '0000000002') 7674464992300016295
+
+Process 2 output:
+('Test Patient A', '2000-01-01', '0000000000') -3655670822384592621
+('Test Patient B', '1985-06-15', '0000000001') 3031704806996970874
+('Test Patient C', '1992-10-20', '0000000002') -5511283834300632918
+
+Each key differs across processes for the same input, contradicting the AI claim of cross-run stability.

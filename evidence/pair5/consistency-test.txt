@@ -1,0 +1,14 @@
+﻿Pair 5 - Cross-process HMAC consistency test
+Date: 04 December 2026
+
+Command:
+python -c "from pair5_hash.corrected import patient_key; print(patient_key('Aarav Mehta', '1990-04-12', '9000000001'))"
+
+Process 1 output:
+8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063
+
+Process 2 output:
+8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063
+
+Result:
+Both independent Python processes produced the same HMAC key using the same input and test secret. This demonstrates cross-process consistency for this test.

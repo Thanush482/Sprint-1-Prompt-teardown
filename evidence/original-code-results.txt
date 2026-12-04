@@ -1,0 +1,24 @@
+Original-code behavior checks
+Recorded: 4 December 2026
+Environment: Python 3.12.10, pandas 2.2.3, Node.js v24.18.0
+
+Pair 1 — python pair1_age/original_case.py
+Observed output:
+DOB=2016-11-13, Date=2026-11-12, AI result=10
+DOB=2000-12-15, Date=2026-12-02, AI result=25
+DOB=2020-02-29, Date=2021-02-28, AI result=1
+The first output is one year too high because the tenth birthday had not occurred.
+
+Pair 2 — python pair2_anonymization/original_case.py
+Observed exception:
+AttributeError: 'DataFrame' object has no attribute 'anonymize'
+The exception occurs at the call to df.anonymize(...), before a report is written.
+
+Pair 3 — node pair3_timezone/run_original.js
+With TZ=UTC:
+Reminder displayed in IST: 14 Nov 2026, 1:00:00 pm IST
+With TZ=Asia/Kolkata:
+Reminder displayed in IST: 14 Nov 2026, 7:30:00 am IST
+The same appointment produces different displayed reminder times across host timezones.
+
+These are behavior checks of the original snippets, not automated test-suite results.

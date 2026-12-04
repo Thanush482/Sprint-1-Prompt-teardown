@@ -1,0 +1,21 @@
+Pair 4 local Nginx request-size rerun
+Date: 4 December 2026
+Environment: Docker 29.10.1, nginx/1.31.10 (nginx:latest image)
+All files were synthetic. The server bound only to 127.0.0.1:18080; the temporary container was stopped after testing.
+
+The saved server blocks were mounted in turn at /etc/nginx/conf.d/default.conf:
+- pair4_nginx/nginx/flawed.conf: client_max_body_size 1m
+- pair4_nginx/nginx/corrected.conf: client_max_body_size 10m
+Both configs listen on port 80 and return a fixed HTTP 200 for accepted requests; neither proxies to an upstream.
+
+Commands, run against the 1 MB configuration:
+curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/small_500kb.pdf" http://127.0.0.1:18080/upload
+HTTP 200
+curl.exe -s -o NUL -w 'HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_3_4mb.pdf" http://127.0.0.1:18080/upload
+HTTP 413
+
+The same two commands against the 10 MB configuration returned:
+500 KB file: HTTP 200
+3.4 MB file: HTTP 200
+
+This reproduces the Nginx body-size behavior in a local fixed-response server. It does not test an upstream application/proxy limit or establish the cause of a production upload failure. HTTP 200 means the test route accepted the request, not that a PDF was valid or stored.

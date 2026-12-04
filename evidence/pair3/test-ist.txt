@@ -1,0 +1,14 @@
+Test 1 passed: Reminder is exactly 2 hours before appointment
+Test 2 passed: Missing time rejected
+Test 3 passed: Invalid date rejected
+
+All 3 timezone tests passed!
+✔ pair3_timezone\test_timezone.js (851.9863ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 857.8766

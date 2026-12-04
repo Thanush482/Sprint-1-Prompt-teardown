@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0
+collected 5 items
+
+pair1_age/test_age.py::TestCalculateAge::test_birthday_already_passed PASSED
+pair1_age/test_age.py::TestCalculateAge::test_birthday_not_yet_reached PASSED
+pair1_age/test_age.py::TestCalculateAge::test_birthday_today PASSED
+pair1_age/test_age.py::TestCalculateAge::test_future_date_of_birth_is_rejected PASSED
+pair1_age/test_age.py::TestCalculateAge::test_leap_year_birthdate PASSED
+
+============================== 5 passed ==============================

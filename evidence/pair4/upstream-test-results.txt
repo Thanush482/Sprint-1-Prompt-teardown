@@ -1,0 +1,23 @@
+Pair 4 upstream-limit hypothesis test
+Date: 4 December 2026
+Environment: Docker 29.10.1, nginx/1.31.10
+Synthetic test services only; temporary containers/network stopped after testing.
+
+Setup:
+- Mock upstream proxy: evidence/pair4/upstream-limit.conf; client_max_body_size 1m; fixed 200 response when accepted.
+- Front proxy: evidence/pair4/front-proxy.conf; client_max_body_size 10m; proxies /upload to the mock upstream.
+- Same 500 KB and 3.4 MB synthetic PDFs used for direct and front-proxy requests.
+
+Commands:
+curl.exe -s -o NUL -w 'upstream 500 KB: HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/small_500kb.pdf" http://127.0.0.1:18081/upload
+curl.exe -s -o NUL -w 'upstream 3.4 MB: HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_3_4mb.pdf" http://127.0.0.1:18081/upload
+curl.exe -s -o NUL -w 'through front 500 KB: HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/small_500kb.pdf" http://127.0.0.1:18082/upload
+curl.exe -s -o NUL -w 'through front 3.4 MB: HTTP %{http_code}\n' -F "file=@pair4_nginx/uploads/large_3_4mb.pdf" http://127.0.0.1:18082/upload
+
+Observed output:
+upstream 500 KB: HTTP 200
+upstream 3.4 MB: HTTP 413
+through front 500 KB: HTTP 200
+through front 3.4 MB: HTTP 413
+
+With the front limit higher than the upstream limit, the large upload is rejected at the mock upstream, both directly and through the front proxy. This distinguishes an upstream-layer limit in the controlled test. The mock is another Nginx server, not the production application or storage service; production behavior remains unknown.

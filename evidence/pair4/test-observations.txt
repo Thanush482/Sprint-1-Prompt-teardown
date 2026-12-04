@@ -1,0 +1,24 @@
+﻿Pair 4 - Nginx upload-size test observations
+Date recorded: 04 December 2026
+
+Test setup:
+- Synthetic PDF upload, approximately 500 KB.
+- Synthetic PDF upload, approximately 3.4 MB.
+- Requests sent through the local Nginx test server using curl.
+
+Observed results:
+Original configuration (client_max_body_size 1m):
+- 500 KB PDF: HTTP 200
+- 3.4 MB PDF: HTTP 413
+
+Corrected configuration (client_max_body_size 10m):
+- 500 KB PDF: HTTP 200
+- 3.4 MB PDF: HTTP 200
+
+Additional evidence:
+- docker-logs.txt records Nginx startup and two successful POST /upload requests.
+- The saved Docker log does not record request-body sizes.
+- HTTP 200 indicates acceptance by the tested Nginx path; it does not establish PDF validity or successful permanent storage.
+
+Conclusion:
+The comparison supports the Nginx request-body limit as the cause in this isolated test. Other limits in the real application or upstream infrastructure have not been ruled out.

@@ -1,0 +1,61 @@
+
+import unittest
+import os
+from unittest.mock import patch
+
+from corrected import generate_patient_id
+
+
+class TestPatientHash(unittest.TestCase):
+
+    def test_same_input_same_secret_produces_same_hash(self):
+        with patch.dict(
+            os.environ,
+            {"PATIENT_ID_SECRET": "test-secret"}
+        ):
+            first = generate_patient_id("PATIENT-001")
+            second = generate_patient_id("PATIENT-001")
+
+        self.assertEqual(first, second)
+
+    def test_different_patient_ids_produce_different_hashes(self):
+        with patch.dict(
+            os.environ,
+            {"PATIENT_ID_SECRET": "test-secret"}
+        ):
+            first = generate_patient_id("PATIENT-001")
+            second = generate_patient_id("PATIENT-002")
+
+        self.assertNotEqual(first, second)
+
+    def test_different_secrets_produce_different_hashes(self):
+        with patch.dict(
+            os.environ,
+            {"PATIENT_ID_SECRET": "secret-one"}
+        ):
+            first = generate_patient_id("PATIENT-001")
+
+        with patch.dict(
+            os.environ,
+            {"PATIENT_ID_SECRET": "secret-two"}
+        ):
+            second = generate_patient_id("PATIENT-001")
+
+        self.assertNotEqual(first, second)
+
+    def test_missing_secret_raises_error(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(ValueError):
+                generate_patient_id("PATIENT-001")
+
+    def test_empty_patient_id_raises_error(self):
+        with patch.dict(
+            os.environ,
+            {"PATIENT_ID_SECRET": "test-secret"}
+        ):
+            with self.assertRaises(ValueError):
+                generate_patient_id("")
+
+
+if __name__ == "__main__":
+    unittest.main()
