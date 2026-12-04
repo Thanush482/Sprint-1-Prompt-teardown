@@ -329,29 +329,30 @@ Five tests cover repeatability, changed inputs/secrets, normalization, and missi
 
 ## 7. AI disclosure and trust
 
-Case-pack AI labels are source attribution, not my personal tool use. Dates were not supplied; I reviewed the materials on 4 December 2026. The original prompts appear in the first table; Pair 4 is sanitized.
+**Personal AI tools used: ChatGPT and Codex.** I did not personally use GitHub Copilot or Claude; those names appeared as case-pack source labels and are not my tool history. Exact prompt transcripts were not retained, so the entries below are summaries, not verbatim quotations. Dates are included only where known. No real patient details or credentials are reproduced.
 
-| Date | Case-pack tool and prompt/output | Decision and evidence |
+| Date | Tool and interaction (summary; exact prompt not retained) | What I kept, changed, rejected, and how I checked it |
 |---|---|---|
-| Not supplied | Copilot Chat, P1; prompt above, claimed age was 9. | Rejected after three original outputs and docs; 5 corrected tests passed. |
-| Not supplied | ChatGPT, P2; prompt above, claimed API and anonymity/legal result. | Replaced API; rejected claims after `AttributeError`, pandas/Act checks; 4 tests passed. |
-| Not supplied | Claude, P3; prompt above, claimed server timezone would not matter. | Rejected after UTC/IST outputs, MDN check; 3 tests passed in each zone. |
-| Not supplied | ChatGPT, P4; sanitized prompt above, diagnosed PDF corruption. | Rejected after local size-limit tests and four responses; production cause unknown. |
-| Not supplied | Copilot Chat, P5; prompt above, claimed stable `hash()`. | Replaced with HMAC after two-process mismatch; 5 tests passed. |
+| 1 December 2026 | ChatGPT — setup and command-line guidance for preparing the local development and test environment. | Used the relevant setup steps; ran commands locally and relied on the actual terminal output, not the assistant's assertion, as evidence. |
+| Dates not fully retained; project work | ChatGPT — help understanding the five prompt pairs, debugging code, improving rewritten prompts, and organizing the report. | Treated suggestions as drafts. Kept changes only after checking the relevant Python, pandas, JavaScript, NGINX, and privacy documentation and running the local tests recorded in sections 2–6. Rejected unsupported claims about anonymization, production causes, and legal conclusions. |
+| 4 December 2026 | ChatGPT — review of the report against the assessment requirements and reviewer feedback. | Used the review to identify presentation and evidence gaps. The report's test results remain based on local command output; retrospective guesses are explicitly labelled. |
+| 4 December 2026 | Codex — code and report review; exact prompt transcript not retained. | Used it as a secondary review, not as proof that code worked. Cross-checked retained suggestions against the actual code, primary documentation, and local test results. |
 
-My tools: ChatGPT setup help (1 Dec; prompt not retained) and project/debug/report help (4 Dec; summaries reconstructed); Codex code/report review (4 Dec). Implementations in sections 2–6 passed local tests; the separate file records details.
+The Nirmaan Playground availability attempts described during Pair 1 were assessment-platform model tests, not a source of code or evidence used in the corrected implementation. The attempted models did not return a usable answer; local tests verify the implementation instead.
 
-Nirmaan Playground P1 run: I sent the rewritten prompt printed above. GPT-4o Mini was busy; Claude Haiku 4.5 and Llama 3.1 8B stopped responding, including a retry. No model answer resulted; local tests verify the corrected implementation instead.
-
-Pair 4 is fictional but breached policy. AWS key IDs and secret keys are credentials; none are reproduced. Revoke real exposed keys and use a secret store. Pair 2 is an API error, not a CVE. Least trust: ChatGPT legal claims without primary sources and qualified review.
+Pair 4's fictional prompt still contained categories of sensitive information that should not be sent to an AI service: patient identity and identifiers, age and phone details, health results, doctor contact details, a revealing filename, cloud access credentials, and an internal URL. Real credentials exposed in any prompt should be revoked and replaced; use a secret manager. Pair 2's API error and Pair 4's HTTP 413 are not, by themselves, CVEs. Least trust: unsupported AI legal conclusions; verify legal claims against primary sources and seek qualified review.
 
 ## 8. Five rules for prompting about health-software code
 
-1. **Specify the environment.** State language, runtime, library, and version. Pair 2 assumed a pandas anonymization method that did not exist in the API; versioned documentation would have caught it before coding.
-2. **Define inputs and business rules.** State schema, formats, timezone, calendar boundaries, invalid values, and outputs. Pairs 1 and 3 show age or clinic-time rules change results.
-3. **Protect patient information and credentials.** Pair 4 included identity, ABHA and phone identifiers, test results, a revealing filename, AWS credentials, and an internal URL; case-pack synthetic data does not excuse unsafe handling.
-4. **Require tests.** Test original and corrected code, including boundary, invalid, and empty cases; preserve commands and outputs. Pairs 1–5 show why explanations need execution evidence.
-5. **Challenge privacy, security, and infrastructure claims.** Pair 2 aggregation did not prove anonymity; Pair 5 hash was unstable; Pair 4 status did not diagnose production. Cite documents and state limits.
+1. **Specify the environment.** Name the language, runtime, library, and versions. Pair 2 showed an assumed pandas method may not exist; check its API documentation.
+
+2. **Define inputs and business rules.** State schemas, formats, timezone, calendar conventions, invalid values, outputs, and boundaries. Pairs 1 and 3 showed birthdays and clinic time need rules.
+
+3. **Protect patient information and credentials.** Never paste names, health records, identifiers, passwords, API keys, or internal URLs into prompts. Use synthetic data and sanitized configuration; masking alone is insufficient. Pair 4 demonstrates risk.
+
+4. **Require executable tests.** Ask for boundary, empty, invalid-input, and regression tests. Run original and corrected code, preserve outputs, and distinguish local reproduction from production evidence.
+
+5. **Challenge privacy, security, and infrastructure claims.** Aggregation does not prove anonymity; hashing is not automatically stable; HTTP 413 does not prove PDF corruption. Check documentation, explain uncertainty, and obtain qualified review before legal or clinical decisions.
 
 ## References checked (4 December 2026)
 
