@@ -3,7 +3,7 @@
 **Track:** Nirmaan Foundation — Software Development
 **Prepared:** 4 December 2026
 **Environment:** Python 3.12.10, pandas 2.2.3, Node.js v24.18.0, Windows PowerShell, Docker Desktop
-**Word count:** 1,758 (fenced code and link destinations excluded; tables and references included)
+**Word count:** approximately 1,900 (fenced code and link destinations excluded; tables and references included)
 
 > **Evidence note:** Guesses are retrospective; test data synthetic; AI logs reconstructed.
 
@@ -28,7 +28,7 @@
 
 **P4 — Upload:** With Nginx 1.31.10 in Docker, diagnose 413 from a sanitized config using synthetic 500 KB and 3.4 MB PDFs. Test front and upstream limits separately, directly and through proxy. Include config, curl commands, and status codes. Do not infer corruption or production cause.
 
-**P5 — Stable key:** With Python 3.12, make a pseudonymous HMAC-SHA256 key from normalized name, DOB string (`YYYY-MM-DD`), and phone string, using an environment secret. Test repeatability across processes, changed input/secret, normalization, and missing secret; never log the secret.
+**P5 — Stable key:** With Python 3.12, make a pseudonymous HMAC-SHA256 key from normalized name, DOB (`YYYY-MM-DD`), and phone, using an environment secret. Test repeatability, changed inputs/secrets, normalization, and missing-secret handling. Use placeholders only; never put real patient identifiers or the secret in an AI prompt, logs, or output.
 
 **First-read hypotheses (retrospective; no guesses were saved before testing):** P1: day division can miscount birthdays; P2: the pandas method may not exist and group counts may retain linkage risk; P3: parsing a date-time without an offset may depend on host timezone; P4: either proxy layer may impose the 413 limit; P5: Python's process hash may not persist across runs. These are reconstructed expectations, not contemporaneous evidence.
 
@@ -138,7 +138,7 @@ zero rows: same AttributeError; corrected output: empty aggregate with columns t
 4 corrected tests passed
 ```
 
-pandas 2.2.3 documents no `anonymize`; `groupby`/`size` aggregate, not de-identify. DPDP Act §2(t) makes identifiability relevant but does not settle this export's legality; small groups may expose people. No anonymity claim.
+The pandas 2.2.3 `DataFrame` API lists no `anonymize` method; `groupby`/`size` aggregate counts, not de-identify records. DPDP Act §2(t) defines personal data as data about an individual identifiable by or in relation to it. That definition makes identifiability relevant, but does not decide this export's legality; small groups may still expose people. No anonymity claim.
 
 ## 4. Pair 3 — Timezone-safe reminders
 
@@ -325,7 +325,7 @@ python -m pytest pair5_hash -v
 5 passed in 0.04s
 ```
 
-Five tests cover repeatability, changed inputs/secrets, normalization, and missing-secret rejection. Both processes produced this same HMAC for the synthetic test record: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous; protect the secret and use unambiguous field serialization.
+Five tests cover repeatability, changed inputs/secrets, normalization, and missing-secret rejection. Both processes produced this same HMAC for the synthetic test record: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect the secret, keep it out of prompts and logs, and use unambiguous field serialization; this delimiter-based example is a minimal demonstration, not a production-ready encoding.
 
 ## 7. AI disclosure and trust
 
@@ -340,7 +340,7 @@ Five tests cover repeatability, changed inputs/secrets, normalization, and missi
 
 The Nirmaan Playground availability attempts described during Pair 1 were assessment-platform model tests, not a source of code or evidence used in the corrected implementation. The attempted models did not return a usable answer; local tests verify the implementation instead.
 
-Pair 4's fictional prompt still contained categories of sensitive information that should not be sent to an AI service: patient identity and identifiers, age and phone details, health results, doctor contact details, a revealing filename, cloud access credentials, and an internal URL. Real credentials exposed in any prompt should be revoked and replaced; use a secret manager. Pair 2's API error and Pair 4's HTTP 413 are not, by themselves, CVEs. Least trust: unsupported AI legal conclusions; verify legal claims against primary sources and seek qualified review.
+Pair 4's fictional prompt still contained categories of sensitive information that should not be sent to an AI service: patient identity and identifiers, age and phone details, health results, doctor contact details, a revealing filename, cloud access credentials, and an internal URL. Real credentials exposed in any prompt should be revoked and replaced; use a secret manager. Pair 2's API error and Pair 4's HTTP 413 are not CVEs. A pasted cloud key is credential exposure, not automatically a CVE. CWE-798 describes hard-coded credentials in software; do not apply it to this prompt leak unless a credential was embedded in source code. Verify legal claims against primary sources and seek qualified review.
 
 ## 8. Five rules for prompting about health-software code
 
@@ -359,5 +359,6 @@ Pair 4's fictional prompt still contained categories of sensitive information th
 - [Python 3.12 datetime](https://docs.python.org/3.12/library/datetime.html), [hash](https://docs.python.org/3.12/library/functions.html#hash), and [data model](https://docs.python.org/3.12/reference/datamodel.html#object.__hash__)
 - [pandas 2.2.3 DataFrame API](https://pandas.pydata.org/pandas-docs/version/2.2.3/reference/frame.html)
 - [MDN JavaScript Date](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date)
-- [Digital Personal Data Protection Act, 2023 (MeitY PDF)](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf)
+- [Digital Personal Data Protection Act, 2023 (MeitY PDF)](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf) — §2(t) definition of personal data.
+- [MITRE CWE-798: Use of Hard-coded Credentials](https://cwe.mitre.org/data/definitions/798.html) — weakness classification, not a CVE for this prompt disclosure.
 - [NGINX request-body limit documentation](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size), [NGINX security advisory](https://nginx.org/en/security_advisories.html), and [NVD CVE-2026-118899](https://nvd.nist.gov/vuln/detail/CVE-2026-118899)
