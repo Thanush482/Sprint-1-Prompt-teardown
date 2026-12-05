@@ -213,7 +213,7 @@ def patient_key(name: str, dob: str, phone: str) -> str:
     if not all(isinstance(v, str) for v in (name, dob, phone)):
         raise TypeError("Name, DOB and phone must be strings")
     name, phone = name.strip().casefold(), phone.strip()
-    if not name or not phone or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", dob):
+    if not name or not phone or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dob):
         raise ValueError("Name, phone and DOB in YYYY-MM-DD format are required")
     try:
         dob = date.fromisoformat(dob).isoformat()
