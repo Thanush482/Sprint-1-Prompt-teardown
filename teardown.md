@@ -202,32 +202,28 @@ import hashlib
 import hmac
 import json
 import os
+import re
 from datetime import date
 
 def patient_key(name: str, dob: str, phone: str) -> str:
     secret = os.environ.get("PATIENT_HMAC_SECRET")
     if not secret or len(secret.encode("utf-8")) < 32:
-        raise ValueError("A secret of at least 32 UTF-8 bytes is required")
+        raise ValueError("PATIENT_HMAC_SECRET must be at least 32 bytes")
 
-    normalized_name = name.strip().casefold()
-    normalized_phone = phone.strip()
-    if not normalized_name or not normalized_phone:
-        raise ValueError("Name and phone are required")
-
+    if not all(isinstance(v, str) for v in (name, dob, phone)):
+        raise TypeError("Name, DOB and phone must be strings")
+    name, phone = name.strip().casefold(), phone.strip()
+    if not name or not phone or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", dob):
+        raise ValueError("Name, phone and DOB in YYYY-MM-DD format are required")
     try:
-        normalized_dob = date.fromisoformat(dob).isoformat()
-    except (TypeError, ValueError):
-        raise ValueError("DOB must be a valid YYYY-MM-DD date") from None
+        dob = date.fromisoformat(dob).isoformat()
+    except ValueError:
+        raise ValueError("DOB is not a valid calendar date") from None
 
     payload = json.dumps(
-        [normalized_name, normalized_dob, normalized_phone],
-        ensure_ascii=False,
-        separators=(",", ":")
+        [name, dob, phone], ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")
-
-    return hmac.new(
-        secret.encode("utf-8"), payload, hashlib.sha256
-    ).hexdigest()
+    return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 ~~~
 
 JSON array serialization avoids collisions caused by joining fields with a delimiter that might also occur inside a field. The earlier implementation recorded five passing tests and the same HMAC output across two processes for a synthetic record. Those results apply to the earlier delimiter-based implementation, not this revised serialization. Re-run with a synthetic secret of at least 32 bytes and test repeatability, field changes, secret changes, invalid DOB, empty values and missing/weak secrets.
