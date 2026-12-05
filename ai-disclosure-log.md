@@ -15,22 +15,22 @@ The case-pack source labels are distinct from my own tool usage: the assessment 
 | Date | Tool | Interaction / assistance | Decision and human verification |
 |---|---|---|---|
 | 1 Dec 2026 | ChatGPT | Setup help for PowerShell, Python virtual environment and Docker. Exact setup prompts were not retained. | Followed relevant setup guidance and checked commands locally. |
-| 4 Dec 2026 | ChatGPT | Pair 1 prompt and calendar-age implementation discussion. | Retained calendar comparison and explicit leap-day policy. Reviewed the published code and found future-DOB validation was missing; the revised code is marked for a fresh run. |
-| 4 Dec 2026 | ChatGPT | Pair 2 pandas aggregation and privacy discussion. | Rejected the nonexistent DataFrame.anonymize method and any claim that aggregation proves anonymity. Added a small-group suppression variant; its new tests remain to be run. |
-| 4 Dec 2026 | ChatGPT | Pair 3 IST reminder conversion and timezone debugging. | Retained explicit IST-to-UTC conversion. Later review identified Date.UTC's special handling of years 00–99; revised code requires fresh tests in both timezones. |
+| 4 Dec 2026 | ChatGPT | Pair 1 prompt and calendar-age implementation discussion. | Retained calendar comparison and explicit leap-day policy. Retained the checked-in implementation after five tests passed, including future-DOB rejection and the 1 March leap-day policy. |
+| 4 Dec 2026 | ChatGPT | Pair 2 pandas aggregation and privacy discussion. | Rejected the nonexistent DataFrame.anonymize method and any claim that aggregation proves anonymity. Added a small-group suppression variant; its seven-test suite passed. |
+| 4 Dec 2026 | ChatGPT | Pair 3 IST reminder conversion and timezone debugging. | Retained explicit IST-to-UTC conversion. Later review identified Date.UTC's special handling of years 00–99; the eight-assertion suite passed in both timezones. |
 | 4 Dec 2026 | ChatGPT | Pair 4 Nginx 413 troubleshooting using synthetic PDFs and sanitized configuration. | Kept separate front-proxy and upstream hypotheses. Rejected PDF corruption as an unsupported diagnosis. Sensitive values were not copied into this log. |
-| 4 Dec 2026 | ChatGPT | Pair 5 stable pseudonymous key discussion using HMAC-SHA256. | Rejected Python hash() as a persistent key. Added JSON array serialization and stronger secret validation; revised code requires fresh tests. |
+| 4 Dec 2026 | ChatGPT | Pair 5 stable pseudonymous key discussion using HMAC-SHA256. | Rejected Python hash() as a persistent key. Added JSON array serialization and stronger secret validation; the 13-test suite passed and the two-process check matched. |
 | 4 Dec 2026 | ChatGPT | Debugging and report-review assistance across the Python, Node.js and Nginx work. | Used commands and local outputs rather than treating generated explanations as proof. Interaction details are summarized, not verbatim. |
 | 4 Dec 2026 | Codex | Review of the official brief, audit of the deliverables and repository editing. | Used the brief as the scope reference. Applied content and structure changes; final correctness still depends on the tests and evidence described in the main report. |
 | 4 Dec 2026 | Nirmaan Playground | Attempted the P1 rewritten prompt with GPT-4o Mini, Claude Haiku 4.5 and Llama 3.1 8B. | GPT-4o Mini reported busy; Claude and Llama stopped responding, including a retry. No Playground answer was used as implementation or test evidence. |
 
 ## 2. What was checked independently
 
-- **Pair 1:** Original output and calendar boundary cases were run locally. Five tests were previously recorded as passing. Review of the published implementation found that it did not reject a future DOB, so the prior pass count does not verify the complete rewritten requirement. The revised implementation must be rerun.
-- **Pair 2:** The original DataFrame.anonymize call raised AttributeError with pandas 2.2.3. The basic aggregate implementation recorded four passing tests. The suppression-enhanced revision is new and requires its own tests.
-- **Pair 3:** The original result differed under TZ=UTC and TZ=Asia/Kolkata. The earlier corrected test file recorded three passing tests in each timezone. The Date.UTC low-year edge case was identified in later review and needs a fresh test.
+- **Pair 1:** Original output and calendar boundary cases were run locally. Five tests passed against the checked-in `pair1_age/corrected.py`, including future-DOB rejection and the selected 1 March leap-day policy. The captured output is in `evidence/pair1/test-results.txt`.
+- **Pair 2:** The original DataFrame.anonymize call raised AttributeError with pandas 2.2.3. The suppression-enhanced implementation passed seven tests. The five-row sample returns no groups at a threshold of five; the current test output is in `evidence/pair2/test-results.txt`.
+- **Pair 3:** The original result differed under TZ=UTC and TZ=Asia/Kolkata. The updated eight-assertion suite passed under both UTC and Asia/Kolkata, including year 0001 and a previous-calendar-day reminder boundary. Outputs are in `evidence/pair3/test-utc.txt` and `evidence/pair3/test-ist.txt`.
 - **Pair 4:** Synthetic 500 KB and 3.4 MB files were sent directly to a mock upstream and through a front proxy. The observed responses were 200, 413, 200 and 413. This supports the local upstream-limit hypothesis only; it does not identify the production cause or test the TLS vulnerability.
-- **Pair 5:** Three synthetic tuples produced different Python hash() values across two processes. Five earlier HMAC tests and a two-process consistency check were recorded as passing. Those results apply to the earlier delimiter-joined payload, not the revised JSON serialization.
+- **Pair 5:** Three synthetic tuples produced different Python hash() values across two processes. The JSON-serialized HMAC implementation passed 13 tests, and two independent processes produced the same key for the same synthetic input and secret. Current output is in `evidence/pair5/test-results.txt` and `evidence/pair5/consistency-test.txt`.
 
 ## 3. Data protection and security decisions
 
@@ -43,7 +43,7 @@ The case-pack source labels are distinct from my own tool usage: the assessment 
 
 ## 4. Limitations and accountability
 
-AI suggestions were treated as hypotheses, not evidence. Code behaviour was checked against local execution, test outputs and primary documentation. Where a test result belongs to an earlier implementation, this log says so explicitly. The revised Pair 1, Pair 2, Pair 3 and Pair 5 snippets in the current report must be rerun before their new edge-case handling can be described as verified.
+AI suggestions were treated as hypotheses, not evidence. Code behaviour was checked against local execution, test outputs and primary documentation. The test claims in the current report refer to the checked-in implementations; corresponding outputs are retained under `evidence/`.
 
 The first-read hypotheses required by the brief were not separately recorded before execution. The report labels them retrospective; I have not recreated them as if they were contemporaneous notes.
 

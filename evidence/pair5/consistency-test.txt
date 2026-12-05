@@ -1,14 +1,27 @@
-﻿Pair 5 - Cross-process HMAC consistency test
-Date: 04 December 2026
+﻿# Pair 5 - Cross-process HMAC consistency test
 
-Command:
+**Date:** 05 December 2026
+
+**Implementation:** JSON-based serialization with HMAC-SHA256.
+
+**Test input:** Synthetic patient data.
+
+**Command executed independently in two Python processes:**
+
+```powershell
 python -c "from pair5_hash.corrected import patient_key; print(patient_key('Aarav Mehta', '1990-04-12', '9000000001'))"
+```
 
-Process 1 output:
-8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063
+**Test secret:** `test-secret-for-patient-hmac-32-bytes`
 
-Process 2 output:
-8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063
+**Process 1 output:**
 
-Result:
-Both independent Python processes produced the same HMAC key using the same input and test secret. This demonstrates cross-process consistency for this test.
+`9a3036c6dc3e7fe4722f68ac2ee2e1b2b5027e67ddda77dca7861de5dce2bf2e`
+
+**Process 2 output:**
+
+`9a3036c6dc3e7fe4722f68ac2ee2e1b2b5027e67ddda77dca7861de5dce2bf2e`
+
+**Result:** PASS
+
+Both independent Python processes generated the same 64-character HMAC-SHA256 key using identical inputs and the same test secret. This confirms cross-process consistency for the updated JSON-based implementation.

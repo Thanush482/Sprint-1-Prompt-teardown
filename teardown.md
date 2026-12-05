@@ -4,17 +4,17 @@
 **Prepared / revised:** 5 December 2026  
 **Test environment recorded by the author:** Python 3.12.10, pandas 2.2.3, Node.js v24.18.0, Windows PowerShell, Docker Desktop
 
-> **Evidence and integrity note:** All local CSV rows and upload files were synthetic. The first-read hypotheses were reconstructed after testing because they were not separately saved beforehand. AI interaction summaries marked reconstructed are not verbatim transcripts. Previously recorded test results are distinguished from review corrections that still require a fresh run.
+> **Evidence and integrity note:** All local CSV rows and upload files were synthetic. The first-read hypotheses were reconstructed after testing because they were not separately saved beforehand. AI interaction summaries marked reconstructed are not verbatim transcripts. Test results below refer to the checked-in implementations and are retained under `evidence/`.
 
 ## 1. Five-pair teardown
 
 | Pair / original prompt | Failure mode | Evidence | Rewritten prompt | Result and limitation |
 |---|---|---|---|---|
-| **1 — Age:** “Calculate a patient's age in whole completed years for a child-fee flag.” | Dividing elapsed days by 365 ignores calendar birthdays and leap years. | DOB 13 Nov 2016 on 12 Nov 2026 returned 10; DOB 29 Feb 2020 on 28 Feb 2021 returned 1. Both conflict with the stated calendar rule. | Specify date inputs, leap-day policy, future-date rejection and boundary tests. | Five tests were previously recorded as passing. The published function did not implement future-date rejection; the revised code below needs a fresh run. |
-| **2 — Appointments:** “Remove patient identifiers from appointments.csv before sharing it with an analytics vendor.” | The answer called a nonexistent pandas method and blurred aggregation with anonymisation. | pandas 2.2.3 raised AttributeError for DataFrame.anonymize. Five synthetic rows were aggregated successfully by the earlier implementation. | Specify pandas version, exact schema, vendor's minimum required output, small-group suppression and tests. | Four earlier tests passed for the basic aggregation. The suppression-enhanced version below is a review correction and must be retested. |
-| **3 — Reminder:** “Send an SMS two hours before an appointment stored as clinic-local IST.” | A timezone-free JavaScript date-time is interpreted using the host timezone. | The original display differed under UTC and Asia/Kolkata. | Specify strict date/time formats, IST offset, invalid-input handling, previous-date boundaries and host-timezone independence. | Three tests passed in each timezone for the earlier version. The additional low-year edge case below needs testing. |
+| **1 — Age:** “Calculate a patient's age in whole completed years for a child-fee flag.” | Dividing elapsed days by 365 ignores calendar birthdays and leap years. | DOB 13 Nov 2016 on 12 Nov 2026 returned 10; DOB 29 Feb 2020 on 28 Feb 2021 returned 1. Both conflict with the stated calendar rule. | Specify date inputs, leap-day policy, future-date rejection and boundary tests. | Five tests passed against `pair1_age/corrected.py`, including future-date rejection and the selected 1 March leap-day policy. |
+| **2 — Appointments:** “Remove patient identifiers from appointments.csv before sharing it with an analytics vendor.” | The answer called a nonexistent pandas method and blurred aggregation with anonymisation. | pandas 2.2.3 raised AttributeError for DataFrame.anonymize. The five-row sample has five distinct test categories; all are suppressed at the configured threshold of five. | Specify pandas version, exact schema, vendor's minimum required output, small-group suppression and tests. | Seven tests passed against the suppression-enhanced implementation. The five-row sample releases no groups at a threshold of five. |
+| **3 — Reminder:** “Send an SMS two hours before an appointment stored as clinic-local IST.” | A timezone-free JavaScript date-time is interpreted using the host timezone. | The original display differed under UTC and Asia/Kolkata. | Specify strict date/time formats, IST offset, invalid-input handling, previous-date boundaries and host-timezone independence. | Eight tests passed under both UTC and Asia/Kolkata, including the year-0001 edge case and previous-day reminder boundary. |
 | **4 — Upload:** “Fix a 3.4 MB upload returning HTTP 413.” | The answer blamed PDF corruption without testing proxy limits; the prompt exposed sensitive data and credentials. | A 1 MB Nginx upstream returned 413 for the large synthetic PDF directly and through a 10 MB front proxy. | Use sanitized configuration, synthetic files, direct and proxied tests, and multiple hypotheses. | Local tests support a request-size-limit explanation in the lab only. The production cause remains unknown. |
-| **5 — Stable key:** “Create a stable key from name, DOB and phone for matching registrations across runs.” | Python hash() is not a persistent cross-process identifier. | Three synthetic inputs produced different hash values in two Python processes. | Specify canonicalisation, unambiguous serialization, HMAC-SHA256, secret handling and tests. | Five earlier tests and a two-process HMAC check passed for the earlier implementation. The serialization improvement below needs a fresh run. |
+| **5 — Stable key:** “Create a stable key from name, DOB and phone for matching registrations across runs.” | Python hash() is not a persistent cross-process identifier. | Three synthetic inputs produced different hash values in two Python processes. | Specify canonicalisation, unambiguous serialization, HMAC-SHA256, secret handling and tests. | Thirteen tests passed for the JSON-serialized HMAC implementation, and two independent processes produced the same key for the same synthetic input and secret. |
 
 ## 2. Rewritten prompts
 
@@ -38,23 +38,23 @@ The original calculation, (on - dob).days // 365, returned 10 for DOB 2016-11-13
 
 ~~~python
 from datetime import date
-import calendar
 
-def calculate_age(dob: date, as_of: date) -> int:
-    if type(dob) is not date or type(as_of) is not date:
-        raise TypeError("dob and as_of must be datetime.date values")
-    if dob > as_of:
+def calculate_age(dob, today=None):
+    if today is None:
+        today = date.today()
+
+    if dob > today:
         raise ValueError("Date of birth cannot be in the future")
 
-    if dob.month == 2 and dob.day == 29 and not calendar.isleap(as_of.year):
-        birthday_this_year = date(as_of.year, 3, 1)
-    else:
-        birthday_this_year = date(as_of.year, dob.month, dob.day)
+    age = today.year - dob.year
 
-    return as_of.year - dob.year - (as_of < birthday_this_year)
+    if (today.month, today.day) < (dob.month, dob.day):
+        age -= 1
+
+    return age
 ~~~
 
-The earlier local run recorded five passing tests, but the version previously published in this report did not reject future DOBs. Therefore that pass count cannot be used as evidence that the full rewritten prompt was satisfied. Re-run the revised implementation and add an explicit future-date test before calling this version verified.
+The checked-in implementation was tested with `python -m unittest pair1_age.test_age -v`. All five tests passed: birthday already passed, birthday not yet reached, birthday today, leap-day birthday under the selected 1 March policy, and rejection of a future DOB. The exact test output is preserved in `evidence/pair1/test-results.txt`.
 
 ## 4. Pair 2 — Appointment aggregation and privacy
 
@@ -74,32 +74,37 @@ A005,Ishaan Roy,9000000005,1995-12-05,700001,Dr Rao,2026-11-24,Thyroid
 ~~~python
 import pandas as pd
 
-REQUIRED = {
+REQUIRED_COLUMNS = {
     "appointment_id", "patient_name", "phone", "dob",
-    "pin_code", "doctor", "visit_date", "test_ordered"
+    "pin_code", "doctor", "visit_date", "test_ordered",
 }
 
-def aggregate_counts(path, minimum_group_size=5):
-    if minimum_group_size < 2:
-        raise ValueError("minimum_group_size must be at least 2")
+def create_safe_aggregate_report(input_file, minimum_group_size=5):
+    if (
+        not isinstance(minimum_group_size, int)
+        or isinstance(minimum_group_size, bool)
+        or minimum_group_size < 2
+    ):
+        raise ValueError("minimum_group_size must be an integer of at least 2")
 
-    df = pd.read_csv(path)
-    missing = REQUIRED.difference(df.columns)
+    df = pd.read_csv(input_file)
+    missing = REQUIRED_COLUMNS - set(df.columns)
     if missing:
-        raise ValueError(f"Missing columns: {sorted(missing)}")
+        raise ValueError(f"Missing required columns: {sorted(missing)}")
     if df["test_ordered"].isna().any():
         raise ValueError("test_ordered cannot contain null values")
 
-    counts = (
+    report = (
         df.groupby("test_ordered")
-          .size()
-          .rename("appointment_count")
-          .reset_index()
+        .size()
+        .reset_index(name="appointment_count")
     )
-    return counts[counts["appointment_count"] >= minimum_group_size]
+    return report[
+        report["appointment_count"] >= minimum_group_size
+    ].reset_index(drop=True)
 ~~~
 
-The earlier basic aggregation run recorded four passing tests and these counts: CBC 1, Glucose 1, HbA1c 1, Lipid Profile 1, Thyroid 1. With a minimum group size of five, this five-row sample correctly produces no released groups. The suppression threshold is a risk-reduction choice, not a legal safe harbour or proof of anonymity. The revised function is not yet covered by the earlier four-test result; add tests for threshold behaviour, null categories, missing columns and an empty file.
+The updated test suite was run with `python -m unittest pair2_anonymization.test_anonymization -v`; all seven tests passed. They cover suppression below the threshold, retention at the threshold, removal of personal identifiers from the output, aggregate-only columns, retained-count bounds, invalid thresholds and null test categories. A separate run with `minimum_group_size=5` returned an empty DataFrame with columns `test_ordered` and `appointment_count`, as expected because each of the five synthetic categories occurs once. The current test output is preserved in `evidence/pair2/test-results.txt`. The suppression threshold is a risk-reduction choice, not a legal safe harbour or proof of anonymity.
 
 The pandas 2.2.3 DataFrame API has no anonymize method. Grouping and counting creates an aggregate, not a de-identified row-level dataset. If the vendor needs record-level data, this function is not an adequate substitute. The DPDP Act, 2023 defines personal data by reference to an identifiable individual; the definition alone does not decide whether a particular export is lawful. Small counts, rare tests and external knowledge can still create disclosure risk. No legal conclusion is made.
 
@@ -110,17 +115,20 @@ The original function parsed a date-time without an explicit offset. MDN explain
 **Revised reference implementation (Node.js):**
 
 ~~~javascript
-function reminderTime({ date, time }) {
-    if (typeof date !== "string" || typeof time !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        !/^\d{2}:\d{2}$/.test(time)) {
-        throw new TypeError("Use date YYYY-MM-DD and time HH:mm");
+function reminderTime(appt) {
+    if (!appt || typeof appt.date !== "string" ||
+        typeof appt.time !== "string") {
+        throw new TypeError("Appointment must contain date and time strings");
+    }
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(appt.date) ||
+        !/^\\d{2}:\\d{2}$/.test(appt.time)) {
+        throw new Error("Use date YYYY-MM-DD and time HH:mm");
     }
 
-    const [year, month, day] = date.split("-").map(Number);
-    const [hour, minute] = time.split(":").map(Number);
+    const [year, month, day] = appt.date.split("-").map(Number);
+    const [hour, minute] = appt.time.split(":").map(Number);
     if (hour > 23 || minute > 59) {
-        throw new RangeError("Invalid appointment time");
+        throw new Error("Invalid appointment date or time");
     }
 
     // setUTCFullYear avoids Date.UTC's special mapping of years 00–99.
@@ -131,7 +139,7 @@ function reminderTime({ date, time }) {
     if (wallClock.getUTCFullYear() !== year ||
         wallClock.getUTCMonth() !== month - 1 ||
         wallClock.getUTCDate() !== day) {
-        throw new RangeError("Invalid appointment date");
+        throw new Error("Invalid appointment date or time");
     }
 
     const appointmentUtc = wallClock.getTime() - 330 * 60 * 1000;
@@ -140,7 +148,7 @@ function reminderTime({ date, time }) {
 module.exports = { reminderTime };
 ~~~
 
-The earlier test file recorded three passing tests under both UTC and Asia/Kolkata. The revised implementation additionally avoids the Date.UTC year-00-to-99 special case. Re-run the suite in both timezones and add malformed dates, invalid hours/minutes, leap day and year-boundary tests before treating this revision as verified.
+The updated `pair3_timezone/test_timezone.js` suite contains eight assertions covering the two-hour offset, previous-calendar-day boundary, year 0001, missing time, malformed date, impossible date, invalid hour/minute and leap day. It passed under both `TZ=UTC` and `TZ=Asia/Kolkata`. The corresponding outputs are preserved in `evidence/pair3/test-utc.txt` and `evidence/pair3/test-ist.txt`.
 
 ## 6. Pair 4 — Nginx HTTP 413 and prompt-data exposure
 
@@ -226,7 +234,7 @@ def patient_key(name: str, dob: str, phone: str) -> str:
     return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 ~~~
 
-JSON array serialization avoids collisions caused by joining fields with a delimiter that might also occur inside a field. The earlier implementation recorded five passing tests and the same HMAC output across two processes for a synthetic record. Those results apply to the earlier delimiter-based implementation, not this revised serialization. Re-run with a synthetic secret of at least 32 bytes and test repeatability, field changes, secret changes, invalid DOB, empty values and missing/weak secrets.
+JSON array serialization avoids collisions caused by joining fields with a delimiter that might also occur inside a field. The updated JSON-based implementation was tested with `python -m pytest pair5_hash/test_corrected.py -v`; all 13 tests passed. Coverage includes repeatability, changed fields, name normalization, changed secrets, missing and weak secrets, invalid DOB formats, invalid calendar dates, empty values and non-string inputs. Two independent Python processes using the same synthetic secret and input returned the same 64-character HMAC-SHA256 value, recorded in `evidence/pair5/consistency-test.txt`. The test output is preserved in `evidence/pair5/test-results.txt`.
 
 HMAC is deterministic and pseudonymous, not anonymous. It permits linkability for anyone with access to the key and matching inputs. Store the secret in a managed secret store, restrict access, never log it, and plan versioned key rotation and migration. A changed secret intentionally changes every generated key.
 
@@ -259,4 +267,4 @@ The companion [five-rules file](five-rules.md) contains the same note for standa
 - [NGINX security advisories](https://nginx.org/en/security_advisories.html) and [F5 advisory for CVE-2026-118899](https://my.f5.com/manage/s/article/K000163930)
 - [CVE-2026-118899 record](https://nvd.nist.gov/vuln/detail/CVE-2026-118899)
 
-**Submission note:** This main file is self-contained to match the brief. The two companion files provide a fuller audit trail and standalone copy of the rules. Re-run the explicitly identified revised implementations before describing those revisions as verified.
+**Submission note:** This main file is self-contained to match the brief. The two companion files provide a fuller audit trail and standalone copy of the rules. Test claims above refer to the checked-in implementations and the corresponding evidence files.
