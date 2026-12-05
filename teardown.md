@@ -3,7 +3,7 @@
 **Track:** Nirmaan Foundation — Software Development
 **Prepared:** 4 December 2026
 **Environment:** Python 3.12.10, pandas 2.2.3, Node.js v24.18.0, Windows PowerShell, Docker Desktop
-**Word count:** approximately 1,900 (fenced code and link destinations excluded; tables and references included)
+**Word count:** approximately 1,400 (fenced code and link destinations excluded; tables and references included)
 
 > **Evidence note:** Guesses are retrospective; test data synthetic; AI logs reconstructed.
 
@@ -327,32 +327,9 @@ python -m pytest pair5_hash -v
 
 Five tests cover repeatability, changed inputs/secrets, normalization, and missing-secret rejection. Both processes produced this same HMAC for the synthetic test record: `8b8e2c10590352a0382f3e7c3fd6138cc5fa0b87a8838d8491411e259ebfd063`. HMAC is pseudonymous, not anonymous. Protect the secret, keep it out of prompts and logs, and use unambiguous field serialization; this delimiter-based example is a minimal demonstration, not a production-ready encoding.
 
-## 7. AI disclosure and trust
+## 7. Companion deliverables
 
-**Personal AI tools used: ChatGPT and Codex.** I did not personally use GitHub Copilot or Claude; those names appeared as case-pack source labels and are not my tool history. Exact prompt transcripts were not retained, so the entries below are summaries, not verbatim quotations. Dates are included only where known. No real patient details or credentials are reproduced.
-
-| Date | Tool and interaction (summary; exact prompt not retained) | What I kept, changed, rejected, and how I checked it |
-|---|---|---|
-| 1 December 2026 | ChatGPT — setup and command-line guidance for preparing the local development and test environment. | Used the relevant setup steps; ran commands locally and relied on the actual terminal output, not the assistant's assertion, as evidence. |
-| Dates not fully retained; project work | ChatGPT — help understanding the five prompt pairs, debugging code, improving rewritten prompts, and organizing the report. | Treated suggestions as drafts. Kept changes only after checking the relevant Python, pandas, JavaScript, NGINX, and privacy documentation and running the local tests recorded in sections 2–6. Rejected unsupported claims about anonymization, production causes, and legal conclusions. |
-| 4 December 2026 | ChatGPT — review of the report against the assessment requirements and reviewer feedback. | Used the review to identify presentation and evidence gaps. The report's test results remain based on local command output; retrospective guesses are explicitly labelled. |
-| 4 December 2026 | Codex — code and report review; exact prompt transcript not retained. | Used it as a secondary review, not as proof that code worked. Cross-checked retained suggestions against the actual code, primary documentation, and local test results. |
-
-The Nirmaan Playground availability attempts described during Pair 1 were assessment-platform model tests, not a source of code or evidence used in the corrected implementation. The attempted models did not return a usable answer; local tests verify the implementation instead.
-
-Pair 4's fictional prompt still contained categories of sensitive information that should not be sent to an AI service: patient identity and identifiers, age and phone details, health results, doctor contact details, a revealing filename, cloud access credentials, and an internal URL. Real credentials exposed in any prompt should be revoked and replaced; use a secret manager. Pair 2's API error and Pair 4's HTTP 413 are not CVEs. A pasted cloud key is credential exposure, not automatically a CVE. CWE-798 describes hard-coded credentials in software; do not apply it to this prompt leak unless a credential was embedded in source code. Verify legal claims against primary sources and seek qualified review.
-
-## 8. Five rules for prompting about health-software code
-
-1. **Specify the environment.** Name the language, runtime, library, and versions. Pair 2 showed an assumed pandas method may not exist; check its API documentation.
-
-2. **Define inputs and business rules.** State schemas, formats, timezone, calendar conventions, invalid values, outputs, and boundaries. Pairs 1 and 3 showed birthdays and clinic time need rules.
-
-3. **Protect patient information and credentials.** Never paste names, health records, identifiers, passwords, API keys, or internal URLs into prompts. Use synthetic data and sanitized configuration; masking alone is insufficient. Pair 4 demonstrates risk.
-
-4. **Require executable tests.** Ask for boundary, empty, invalid-input, and regression tests. Run original and corrected code, preserve outputs, and distinguish local reproduction from production evidence.
-
-5. **Challenge privacy, security, and infrastructure claims.** Aggregation does not prove anonymity; hashing is not automatically stable; HTTP 413 does not prove PDF corruption. Check documentation, explain uncertainty, and obtain qualified review before legal or clinical decisions.
+The AI interaction summaries, tool-use disclosure, and decisions are recorded separately in [`ai-disclosure-log.md`](ai-disclosure-log.md). The five lessons drawn from the teardown are in [`five-rules.md`](five-rules.md). Both files are part of this submission.
 
 ## References checked (4 December 2026)
 
