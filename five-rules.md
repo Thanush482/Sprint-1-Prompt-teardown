@@ -1,7 +1,7 @@
 # Five Rules for Prompting About Health-Software Code
 
-1. **Specify the environment.** State language, runtime, library, and version. Pair 2 assumed a pandas anonymization method that did not exist in the API; versioned documentation would have caught it before coding.
-2. **Define inputs and business rules.** State schema, formats, timezone, calendar boundaries, invalid values, and outputs. Pairs 1 and 3 show age or clinic-time rules change results.
-3. **Protect patient information and credentials.** Pair 4 included identity, ABHA and phone identifiers, test results, a revealing filename, AWS credentials, and an internal URL; case-pack synthetic data does not excuse unsafe handling.
-4. **Require tests.** Test original and corrected code, including boundary, invalid, and empty cases; preserve commands and outputs. Pairs 1–5 show why explanations need execution evidence.
-5. **Challenge privacy, security, and infrastructure claims.** Pair 2 aggregation did not prove anonymity; Pair 5 hash was unstable; Pair 4 status did not diagnose production. Cite documents and state limits.
+1. **Specify the environment.** Name the language, runtime, library and version. Pair 2's nonexistent pandas method would have been caught by checking the versioned API before accepting generated code.
+2. **Define inputs and business rules.** State schemas, formats, timezone, leap-day policy, invalid values and expected outputs. Pairs 1 and 3 show how unstated boundaries change results.
+3. **Minimise sensitive information.** Never send patient identifiers, health data, credentials, filenames or internal endpoints to an AI tool. Pair 4 exposed all these categories; masking is not a substitute for removal.
+4. **Demand reproducible tests.** Run the original and rewritten code with claimed examples, boundary cases, invalid inputs and separate processes where relevant. Preserve commands, versions and actual outputs.
+5. **Verify security and privacy claims independently.** Aggregation is not automatically anonymous, HMAC is pseudonymous, HTTP 413 does not prove corruption, and a CVE needs vendor-advisory verification. State what evidence cannot prove honestly.
