@@ -16,7 +16,6 @@ The retained project record documents my ChatGPT use for setup and project assis
 | 4 Dec 2026 (reconstructed summary) | ChatGPT debugging, test-running and report review; exact prompts unavailable. | Troubleshooting and editing suggestions. | Applied after checking local behavior and the brief; summaries are not transcripts. | Test outputs and report checks. |
 | 4 Dec 2026 (summary) | Codex review of the official brief, report edits, and repository update; interaction summarized from this conversation. | Identified submission-content and disclosure gaps, then revised the main report. | Applied changes against the brief and local evidence. | Final report audit and repository history. |
 | 4 Dec 2026 | Nirmaan Playground; exact P1 rewritten prompt appears in `teardown.md`; tried GPT-4o Mini, Claude Haiku 4.5, and Llama 3.1 8B. | Requested Python implementation and concise expected test results. | No answer returned or used; corrected code evidence is from the local implementation and tests, not these failed runs. | GPT-4o Mini reported busy; Claude and Llama stopped responding, including one retry. |
-| 4 Dec 2026 | Nirmaan AI Playground; the P1 rewritten prompt printed in `teardown.md` was sent to GPT-4o Mini, Claude Haiku 4.5, and Llama 3.1 8B. | Requested Python code and concise test expectations. | No answer was returned; did not claim or use an AI-generated result. | GPT-4o Mini reported busy; Claude and Llama stopped responding, including one retry. Corrected code was verified with local test evidence. |
 
 ## Data handling and limits
 
